@@ -12,7 +12,7 @@ import {
   searchLocations,
   fetchWeatherForLocation,
   processForecast,
-  generateInsight,
+  generateActivityInsight,
 } from './services/weatherService';
 
 export default function App() {
@@ -20,6 +20,7 @@ export default function App() {
   const [weatherData, setWeatherData] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [insight, setInsight] = useState(null);
+  const [activity, setActivity] = useState('general');
   const [locationChoices, setLocationChoices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +34,7 @@ export default function App() {
     const days = processForecast(rawForecast);
     setWeatherData(current);
     setForecast(days);
-    setInsight(generateInsight(days));
+    setInsight(generateActivityInsight(days, activity));
     setLocationChoices([]);
   }
 
@@ -86,6 +87,11 @@ export default function App() {
         setLoading(false);
       }
     }
+  }
+
+  function handleActivityChange(nextActivity) {
+    setActivity(nextActivity);
+    setInsight(generateActivityInsight(forecast, nextActivity));
   }
 
   const showResults = weatherData && !loading;
@@ -141,7 +147,11 @@ export default function App() {
             />
             <ForecastList days={forecast} />
             <TrendChart days={forecast} />
-            <InsightCard insight={insight} />
+            <InsightCard
+              insight={insight}
+              activity={activity}
+              onActivityChange={handleActivityChange}
+            />
           </div>
         )}
 
