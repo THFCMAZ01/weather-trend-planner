@@ -500,18 +500,10 @@ export function generateActivityInsight(days, activity = 'general') {
     };
   }
 
-  const closestDay = [...evaluatedDays].sort((a, b) => {
-    if (a.violations.length !== b.violations.length) {
-      return a.violations.length - b.violations.length;
-    }
-
-    const totalExcess = (item) => item.violations.reduce((total, reason) => {
-      const numericValue = Number(reason.match(/[0-9]+(?:\\.[0-9]+)?/)?.[0] ?? 0);
-      return total + numericValue;
-    }, 0);
-
-    return totalExcess(a) - totalExcess(b);
-  })[0];
+  // Prefer the day that breaks the fewest activity preferences.
+  // Keep forecast order when two days have the same number of violations.
+  const closestDay = [...evaluatedDays]
+    .sort((a, b) => a.violations.length - b.violations.length)[0];
 
   return {
     icon: 'ℹ️',
