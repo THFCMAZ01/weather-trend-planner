@@ -355,6 +355,170 @@ export function generateInsight(days) {
   };
 }
 
+
+// Activity profiles keep the recommendation criteria explicit and testable.
+// Limits are practical guidance, not a guarantee of safety or comfort.
+const ACTIVITY_RULES = {
+  exercise: {
+    label: 'outdoor exercise',
+    preferredTemperature: 22,
+    minimumLow: 8,
+    maximumHigh: 30,
+    maximumRainProbability: 30,
+    maximumWindSpeed: 25,
+  },
+  walking: {
+    label: 'walking',
+    preferredTemperature: 22,
+    minimumLow: 5,
+    maximumHigh: 33,
+    maximumRainProbability: 40,
+    maximumWindSpeed: 35,
+  },
+  picnic: {
+    label: 'a picnic',
+    preferredTemperature: 25,
+    minimumLow: 12,
+    maximumHigh: 32,
+    maximumRainProbability: 20,
+    maximumWindSpeed: 20,
+  },
+};
+
+const SEVERE_WEATHER_CONDITIONS = new Set([
+  'Thunderstorm',
+  'Freezing Rain',
+  'Snow',
+  'Snow Showers',
+]);
+
+const WET_WEATHER_CONDITIONS = new Set([
+  'Drizzle',
+  'Freezing Drizzle',
+  'Rain',
+  'Rain Showers',
+  'Freezing Rain',
+]);
+
+function getActivityViolations(day, profile, activity) {
+  const violations = [];
+
+  if (SEVERE_WEATHER_CONDITIONS.has(day.condition)) {
+    violations.push(`the forecast shows ${day.condition.toLowerCase()} conditions`);
+  }
+
+  if (day.tempMax > profile.maximumHigh) {
+    violations.push(
+      `the high reaches ${day.tempMax}°C (preferred limit: ${profile.maximumHigh}°C)`,
+    );
+  }
+
+  if (day.tempMin < profile.minimumLow) {
+    violations.push(
+      `the overnight low falls to ${day.tempMin}°C (preferred minimum: ${profile.minimumLow}°C)`,
+    );
+  }
+
+  if (day.rainProb > profile.maximumRainProbability) {
+    violations.push(
+      `rain probability is ${day.rainProb}% (preferred limit: ${profile.maximumRainProbability}%)`,
+    );
+  }
+
+  if (day.windSpeedMax > profile.maximumWindSpeed) {
+    violations.push(
+      `wind reaches ${day.windSpeedMax} km/h (preferred limit: ${profile.maximumWindSpeed} km/h)`,
+    );
+  }
+
+  if (activity === 'picnic' && WET_WEATHER_CONDITIONS.has(day.condition)) {
+    violations.push(`the forecast condition is ${day.condition.toLowerCase()}`);
+  }
+
+  return violations;
+}
+
+// Return a recommendation for the selected activity. General outdoor plans
+// continue to use the original recommendation rules for backwards compatibility.
+export function generateActivityInsight(days, activity = 'general') {
+  if (activity === 'general' || !ACTIVITY_RULES[activity]) {
+    return generateInsight(days);
+  }
+
+  if (!Array.isArray(days) || days.length === 0) {
+    return {
+      icon: '⚠️',
+      text: 'An activity recommendation is unavailable because forecast data is missing.',
+    };
+  }
+
+  const profile = ACTIVITY_RULES[activity];
+  const completeDays = days.filter((day) => (
+    isFiniteNumber(day.tempMax)
+    && isFiniteNumber(day.tempMin)
+    && isFiniteNumber(day.rainProb)
+    && isFiniteNumber(day.windSpeedMax)
+  ));
+
+  if (completeDays.length === 0) {
+    return {
+      icon: 'ℹ️',
+      text: `There is not enough forecast detail to recommend a day for ${profile.label}. Daily high and low temperatures, rain probability and wind speed are all needed.`,
+    };
+  }
+
+  const evaluatedDays = completeDays.map((day) => ({
+    day,
+    violations: getActivityViolations(day, profile, activity),
+  }));
+
+  const suitableDays = evaluatedDays
+    .filter((item) => item.violations.length === 0)
+    .sort((a, b) => {
+      const getScore = (day) => {
+        const averageTemperature = isFiniteNumber(day.temp)
+          ? day.temp
+          : (day.tempMax + day.tempMin) / 2;
+
+        return (
+          Math.abs(averageTemperature - profile.preferredTemperature)
+          + (day.rainProb * 0.08)
+          + (day.windSpeedMax * 0.04)
+          + (WET_WEATHER_CONDITIONS.has(day.condition) ? 4 : 0)
+        );
+      };
+
+      return getScore(a.day) - getScore(b.day);
+    });
+
+  if (suitableDays.length > 0) {
+    const bestDay = suitableDays[0].day;
+
+    return {
+      icon: '✅',
+      text: `Best day for ${profile.label}: ${formatDate(bestDay.date)} — ${formatTemperatureRange(bestDay)}, ${bestDay.condition.toLowerCase()}, a ${bestDay.rainProb}% chance of rain, and winds up to ${bestDay.windSpeedMax} km/h.`,
+    };
+  }
+
+  const closestDay = [...evaluatedDays].sort((a, b) => {
+    if (a.violations.length !== b.violations.length) {
+      return a.violations.length - b.violations.length;
+    }
+
+    const totalExcess = (item) => item.violations.reduce((total, reason) => {
+      const numericValue = Number(reason.match(/[0-9]+(?:\\.[0-9]+)?/)?.[0] ?? 0);
+      return total + numericValue;
+    }, 0);
+
+    return totalExcess(a) - totalExcess(b);
+  })[0];
+
+  return {
+    icon: 'ℹ️',
+    text: `No day meets the preferred conditions for ${profile.label}. The closest option is ${formatDate(closestDay.day.date)}, but ${closestDay.violations.join('; ')}. Consider a more flexible or indoor plan.`,
+  };
+}
+
 function formatDate(dateString) {
   if (typeof dateString !== 'string') return 'the selected day';
 
