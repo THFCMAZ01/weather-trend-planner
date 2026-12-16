@@ -1,14 +1,16 @@
 // App.jsx — root component and data orchestrator
-// Manages all state and coordinates child components
+// Manages search, location selection, and weather results.
 
 import { useState } from 'react';
 import SearchBar from './components/SearchBar';
+import LocationPicker from './components/LocationPicker';
 import WeatherCard from './components/WeatherCard';
 import TrendChart from './components/TrendChart';
 import ForecastList from './components/ForecastList';
 import InsightCard from './components/InsightCard';
 import {
-  fetchWeather,
+  searchLocations,
+  fetchWeatherForLocation,
   processForecast,
   generateInsight,
 } from './services/weatherService';
@@ -17,22 +19,50 @@ export default function App() {
   const [weatherData, setWeatherData] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [insight, setInsight] = useState(null);
+  const [locationChoices, setLocationChoices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  async function loadWeatherForLocation(location) {
+    const { current, forecast: rawForecast } = await fetchWeatherForLocation(location);
+    const days = processForecast(rawForecast);
+
+    setWeatherData(current);
+    setForecast(days);
+    setInsight(generateInsight(days));
+    setLocationChoices([]);
+  }
 
   async function handleSearch(city) {
     setLoading(true);
     setError('');
     setWeatherData(null);
+    setForecast([]);
+    setInsight(null);
+    setLocationChoices([]);
 
     try {
-      const { current, forecast: rawForecast } = await fetchWeather(city);
-      const days = processForecast(rawForecast);
-      const insightResult = generateInsight(days);
+      const locations = await searchLocations(city);
 
-      setWeatherData(current);
-      setForecast(days);
-      setInsight(insightResult);
+      if (locations.length === 1) {
+        await loadWeatherForLocation(locations[0]);
+      } else {
+        setLocationChoices(locations);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleLocationSelect(location) {
+    setLoading(true);
+    setError('');
+    setLocationChoices([]);
+
+    try {
+      await loadWeatherForLocation(location);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -41,7 +71,10 @@ export default function App() {
   }
 
   const showResults = weatherData && !loading;
-  const showEmpty = !weatherData && !loading && !error;
+  const showEmpty = !weatherData
+    && locationChoices.length === 0
+    && !loading
+    && !error;
 
   return (
     <div className="app">
@@ -67,8 +100,15 @@ export default function App() {
             <div className="loading-dots" aria-hidden="true">
               <span /><span /><span />
             </div>
-            <p>Fetching weather data…</p>
+            <p>Finding location and fetching weather data…</p>
           </div>
+        )}
+
+        {locationChoices.length > 0 && !loading && (
+          <LocationPicker
+            locations={locationChoices}
+            onSelect={handleLocationSelect}
+          />
         )}
 
         {showResults && (
