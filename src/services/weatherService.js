@@ -6,6 +6,7 @@
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const REQUEST_TIMEOUT_MS = 10_000;
 
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
@@ -17,22 +18,43 @@ function roundToOneDecimal(value) {
 
 // Keep network and response errors readable for the UI.
 async function requestJson(url, serviceName) {
-  let response;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    response = await fetch(url);
-  } catch {
-    throw new Error(`Unable to reach ${serviceName.toLowerCase()}. Check your internet connection and try again.`);
-  }
+    let response;
 
-  if (!response.ok) {
-    throw new Error(`${serviceName} is temporarily unavailable. Please try again.`);
-  }
+    try {
+      response = await fetch(url, { signal: controller.signal });
+    } catch {
+      if (controller.signal.aborted) {
+        throw new Error(
+          `${serviceName} request timed out after ${REQUEST_TIMEOUT_MS / 1000} seconds. Please try again.`,
+        );
+      }
 
-  try {
-    return await response.json();
-  } catch {
-    throw new Error(`${serviceName} returned an invalid response. Please try again.`);
+      throw new Error(
+        `Unable to reach ${serviceName.toLowerCase()}. Check your internet connection and try again.`,
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(`${serviceName} is temporarily unavailable. Please try again.`);
+    }
+
+    try {
+      return await response.json();
+    } catch {
+      if (controller.signal.aborted) {
+        throw new Error(
+          `${serviceName} request timed out after ${REQUEST_TIMEOUT_MS / 1000} seconds. Please try again.`,
+        );
+      }
+
+      throw new Error(`${serviceName} returned an invalid response. Please try again.`);
+    }
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

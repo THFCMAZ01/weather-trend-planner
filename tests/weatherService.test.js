@@ -320,3 +320,32 @@ test('rejects a forecast response without a numeric current temperature', async 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('times out when a service request does not respond', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+
+  globalThis.setTimeout = (callback) => {
+    queueMicrotask(callback);
+    return 1;
+  };
+  globalThis.clearTimeout = () => {};
+  globalThis.fetch = async (_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new Error('Request aborted')), {
+      once: true,
+    });
+  });
+
+  try {
+    await assert.rejects(
+      searchLocations('Lusaka'),
+      /location search service request timed out after 10 seconds/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
+  }
+});

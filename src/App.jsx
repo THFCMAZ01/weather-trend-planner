@@ -1,7 +1,7 @@
 // App.jsx — root component and data orchestrator
 // Manages search, location selection, and weather results.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import SearchBar from './components/SearchBar';
 import LocationPicker from './components/LocationPicker';
 import WeatherCard from './components/WeatherCard';
@@ -16,6 +16,7 @@ import {
 } from './services/weatherService';
 
 export default function App() {
+  const requestIdRef = useRef(0);
   const [weatherData, setWeatherData] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [insight, setInsight] = useState(null);
@@ -23,10 +24,13 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function loadWeatherForLocation(location) {
+  async function loadWeatherForLocation(location, requestId) {
     const { current, forecast: rawForecast } = await fetchWeatherForLocation(location);
-    const days = processForecast(rawForecast);
 
+    // An older request must not replace data from a newer search or selection.
+    if (requestId !== requestIdRef.current) return;
+
+    const days = processForecast(rawForecast);
     setWeatherData(current);
     setForecast(days);
     setInsight(generateInsight(days));
@@ -34,6 +38,8 @@ export default function App() {
   }
 
   async function handleSearch(city) {
+    const requestId = ++requestIdRef.current;
+
     setLoading(true);
     setError('');
     setWeatherData(null);
@@ -44,29 +50,41 @@ export default function App() {
     try {
       const locations = await searchLocations(city);
 
+      if (requestId !== requestIdRef.current) return;
+
       if (locations.length === 1) {
-        await loadWeatherForLocation(locations[0]);
+        await loadWeatherForLocation(locations[0], requestId);
       } else {
         setLocationChoices(locations);
       }
     } catch (err) {
-      setError(err.message);
+      if (requestId === requestIdRef.current) {
+        setError(err.message);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }
 
   async function handleLocationSelect(location) {
+    const requestId = ++requestIdRef.current;
+
     setLoading(true);
     setError('');
     setLocationChoices([]);
 
     try {
-      await loadWeatherForLocation(location);
+      await loadWeatherForLocation(location, requestId);
     } catch (err) {
-      setError(err.message);
+      if (requestId === requestIdRef.current) {
+        setError(err.message);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }
 
