@@ -36,11 +36,12 @@ async function requestJson(url, serviceName) {
   }
 }
 
-// STEP 1: Convert a city name into coordinates using Open-Meteo geocoding.
-async function geocodeCity(city) {
+// STEP 1: Return several geocoding matches so the user can choose
+// the intended city instead of silently using the first result.
+export async function searchLocations(city) {
   const params = new URLSearchParams({
     name: city,
-    count: '1',
+    count: '5',
     language: 'en',
     format: 'json',
   });
@@ -51,21 +52,32 @@ async function geocodeCity(city) {
   );
 
   if (!Array.isArray(data.results) || data.results.length === 0) {
-    throw new Error(`City "${city}" was not found. Check the spelling and try again.`);
+    throw new Error(`No locations found for "${city}". Check the spelling and try again.`);
   }
 
-  const location = data.results[0];
+  const locations = data.results
+    .filter((location) => (
+      location
+      && typeof location.name === 'string'
+      && location.name.trim()
+      && isFiniteNumber(location.latitude)
+      && isFiniteNumber(location.longitude)
+    ))
+    .map((location) => ({
+      latitude: location.latitude,
+      longitude: location.longitude,
+      name: location.name,
+      admin1: location.admin1 || null,
+      country: location.country || null,
+      countryCode: location.country_code || null,
+      timezone: location.timezone || null,
+    }));
 
-  if (!isFiniteNumber(location.latitude) || !isFiniteNumber(location.longitude)) {
+  if (locations.length === 0) {
     throw new Error('The location search returned incomplete coordinates. Try another search.');
   }
 
-  return {
-    latitude: location.latitude,
-    longitude: location.longitude,
-    name: location.name,
-    country: location.country,
-  };
+  return locations;
 }
 
 // STEP 2: Fetch actual current conditions and daily forecast data separately.
@@ -124,11 +136,18 @@ export function decodeWeatherCode(code) {
   return 'Unknown';
 }
 
-// Main export called by App.jsx.
-// The current conditions now come from Open-Meteo's current object rather
-// than a fixed forecast hour such as noon.
-export async function fetchWeather(city) {
-  const location = await geocodeCity(city);
+// STEP 2: Fetch weather for the location explicitly selected by the user.
+// Current conditions come from Open-Meteo's current object, not a forecast hour.
+export async function fetchWeatherForLocation(location) {
+  if (
+    !location
+    || !isFiniteNumber(location.latitude)
+    || !isFiniteNumber(location.longitude)
+    || typeof location.name !== 'string'
+  ) {
+    throw new Error('Choose a valid location before requesting its weather.');
+  }
+
   const raw = await getWeatherForecast(location.latitude, location.longitude);
   const current = raw.current;
 
@@ -136,7 +155,10 @@ export async function fetchWeather(city) {
     throw new Error('Current weather data is unavailable for this location. Please try again.');
   }
 
-  const cityName = [location.name, location.country].filter(Boolean).join(', ');
+  const cityName = [location.name, location.admin1, location.country]
+    .filter(Boolean)
+    .filter((part, index, parts) => parts.indexOf(part) === index)
+    .join(', ');
 
   return {
     current: {
