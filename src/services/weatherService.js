@@ -22,7 +22,7 @@ async function requestJson(url, serviceName) {
   try {
     response = await fetch(url);
   } catch {
-    throw new Error(`Unable to reach the ${serviceName}. Check your internet connection and try again.`);
+    throw new Error(`Unable to reach ${serviceName.toLowerCase()}. Check your internet connection and try again.`);
   }
 
   if (!response.ok) {
