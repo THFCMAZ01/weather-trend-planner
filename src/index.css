@@ -710,3 +710,11 @@ body {
     margin-left: calc(100% - 52px);
   }
 }
+
+
+.search-bar__status {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
