@@ -1,183 +1,333 @@
 // ─────────────────────────────────────────────
 // weatherService.js
-// Uses Open-Meteo — 100% free, no API key,
-// no signup, works immediately.
+// Uses Open-Meteo's geocoding and forecast APIs.
+// No API key is required for this project.
 // ─────────────────────────────────────────────
 
-// STEP 1: Convert city name → lat/lon via geocoding API
-async function geocodeCity(city) {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
-  const res = await fetch(url);
+const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
-  if (!res.ok) {
-    throw new Error('Geocoding service unavailable. Please try again.');
-  }
-
-  const data = await res.json();
-
-  if (!data.results || data.results.length === 0) {
-    throw new Error(`City "${city}" not found. Check the spelling and try again.`);
-  }
-
-  const { latitude, longitude, name, country } = data.results[0];
-  return { latitude, longitude, name, country };
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
 }
 
-// STEP 2: Use coordinates → get 7-day hourly forecast
-async function getRawForecast(latitude, longitude) {
+function roundToOneDecimal(value) {
+  return Math.round(value * 10) / 10;
+}
+
+// Keep network and response errors readable for the UI.
+async function requestJson(url, serviceName) {
+  let response;
+
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(`Unable to reach the ${serviceName}. Check your internet connection and try again.`);
+  }
+
+  if (!response.ok) {
+    throw new Error(`${serviceName} is temporarily unavailable. Please try again.`);
+  }
+
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(`${serviceName} returned an invalid response. Please try again.`);
+  }
+}
+
+// STEP 1: Convert a city name into coordinates using Open-Meteo geocoding.
+async function geocodeCity(city) {
   const params = new URLSearchParams({
-    latitude,
-    longitude,
-    hourly: 'temperature_2m,weathercode,precipitation_probability',
+    name: city,
+    count: '1',
+    language: 'en',
+    format: 'json',
+  });
+
+  const data = await requestJson(
+    `${GEOCODING_URL}?${params}`,
+    'The location search service',
+  );
+
+  if (!Array.isArray(data.results) || data.results.length === 0) {
+    throw new Error(`City "${city}" was not found. Check the spelling and try again.`);
+  }
+
+  const location = data.results[0];
+
+  if (!isFiniteNumber(location.latitude) || !isFiniteNumber(location.longitude)) {
+    throw new Error('The location search returned incomplete coordinates. Try another search.');
+  }
+
+  return {
+    latitude: location.latitude,
+    longitude: location.longitude,
+    name: location.name,
+    country: location.country,
+  };
+}
+
+// STEP 2: Fetch actual current conditions and daily forecast data separately.
+async function getWeatherForecast(latitude, longitude) {
+  const params = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    current: [
+      'temperature_2m',
+      'relative_humidity_2m',
+      'apparent_temperature',
+      'is_day',
+      'precipitation',
+      'weather_code',
+      'wind_speed_10m',
+      'wind_direction_10m',
+      'wind_gusts_10m',
+    ].join(','),
+    daily: [
+      'temperature_2m_max',
+      'temperature_2m_min',
+      'temperature_2m_mean',
+      'weather_code',
+      'precipitation_probability_max',
+      'wind_speed_10m_max',
+    ].join(','),
     timezone: 'auto',
     forecast_days: '7',
+    temperature_unit: 'celsius',
+    wind_speed_unit: 'kmh',
+    precipitation_unit: 'mm',
   });
 
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-
-  if (!res.ok) {
-    throw new Error('Could not load forecast data. Please try again.');
-  }
-
-  return res.json();
+  return requestJson(
+    `${FORECAST_URL}?${params}`,
+    'The weather forecast service',
+  );
 }
 
-// WMO weather code → human-readable label
-// Full code table: https://open-meteo.com/en/docs
-function decodeWeatherCode(code) {
-  if (code === 0)                    return 'Clear';
-  if (code <= 2)                     return 'Partly Cloudy';
-  if (code === 3)                    return 'Overcast';
-  if (code >= 45 && code <= 48)      return 'Foggy';
-  if (code >= 51 && code <= 55)      return 'Drizzle';
-  if (code >= 56 && code <= 57)      return 'Freezing Drizzle';
-  if (code >= 61 && code <= 65)      return 'Rain';
-  if (code >= 66 && code <= 67)      return 'Freezing Rain';
-  if (code >= 71 && code <= 77)      return 'Snow';
-  if (code >= 80 && code <= 82)      return 'Rain Showers';
-  if (code >= 85 && code <= 86)      return 'Snow Showers';
-  if (code >= 95 && code <= 99)      return 'Thunderstorm';
-  return 'Cloudy';
+// WMO weather code to a human-readable condition.
+// Reference: https://open-meteo.com/en/docs
+export function decodeWeatherCode(code) {
+  if (!Number.isInteger(code)) return 'Unknown';
+  if (code === 0) return 'Clear';
+  if (code === 1 || code === 2) return 'Partly Cloudy';
+  if (code === 3) return 'Overcast';
+  if (code >= 45 && code <= 48) return 'Foggy';
+  if (code >= 51 && code <= 55) return 'Drizzle';
+  if (code >= 56 && code <= 57) return 'Freezing Drizzle';
+  if (code >= 61 && code <= 65) return 'Rain';
+  if (code >= 66 && code <= 67) return 'Freezing Rain';
+  if (code >= 71 && code <= 77) return 'Snow';
+  if (code >= 80 && code <= 82) return 'Rain Showers';
+  if (code >= 85 && code <= 86) return 'Snow Showers';
+  if (code >= 95 && code <= 99) return 'Thunderstorm';
+  return 'Unknown';
 }
 
-// ── Main export called by App.jsx ──
-// Returns: { current, forecast (raw Open-Meteo object) }
+// Main export called by App.jsx.
+// The current conditions now come from Open-Meteo's current object rather
+// than a fixed forecast hour such as noon.
 export async function fetchWeather(city) {
   const location = await geocodeCity(city);
-  const raw = await getRawForecast(location.latitude, location.longitude);
+  const raw = await getWeatherForecast(location.latitude, location.longitude);
+  const current = raw.current;
 
-  // Grab the noon (index 12) reading as "current" to represent today's conditions
-  // Noon is more representative than midnight (index 0)
-  const noonIndex = 12;
-  const current = {
-    name: `${location.name}, ${location.country}`,
-    main: {
-      temp: raw.hourly.temperature_2m[noonIndex],
+  if (!current || !isFiniteNumber(current.temperature_2m)) {
+    throw new Error('Current weather data is unavailable for this location. Please try again.');
+  }
+
+  const cityName = [location.name, location.country].filter(Boolean).join(', ');
+
+  return {
+    current: {
+      name: cityName,
+      main: {
+        temp: current.temperature_2m,
+        feels_like: current.apparent_temperature,
+        humidity: current.relative_humidity_2m,
+      },
+      weather: [
+        {
+          main: decodeWeatherCode(current.weather_code),
+        },
+      ],
+      wind: {
+        speed: current.wind_speed_10m,
+        direction: current.wind_direction_10m,
+        gust: current.wind_gusts_10m,
+      },
+      precipitation: current.precipitation,
+      isDay: current.is_day === 1,
+      observedAt: current.time,
     },
-    weather: [
-      { main: decodeWeatherCode(raw.hourly.weathercode[noonIndex]) },
-    ],
+    forecast: raw,
   };
-
-  return { current, forecast: raw };
 }
 
-// ── processForecast ──
-// Collapses 168 hourly entries into 7 daily summaries
-// Returns: [{ date, temp, condition, rainProb }, ...]
+// Convert Open-Meteo's daily arrays into the small, consistent shape used
+// by the chart and insight components.
 export function processForecast(forecastData) {
-  const { time, temperature_2m, weathercode, precipitation_probability } =
-    forecastData.hourly;
+  const daily = forecastData?.daily;
 
-  const buckets = {};
+  if (!daily || !Array.isArray(daily.time) || daily.time.length === 0) {
+    throw new Error('The weather service did not return a daily forecast. Please try again.');
+  }
 
-  time.forEach((timestamp, i) => {
-    const date = timestamp.split('T')[0]; // "2025-04-01T12:00" → "2025-04-01"
+  const days = daily.time.map((date, index) => {
+    const tempMax = daily.temperature_2m_max?.[index];
+    const tempMin = daily.temperature_2m_min?.[index];
+    const tempMean = daily.temperature_2m_mean?.[index];
 
-    if (!buckets[date]) {
-      buckets[date] = { temps: [], codes: [], rainProbs: [] };
-    }
+    // Use the API's daily mean when available; otherwise derive a midpoint
+    // from the high and low so the existing temperature chart still works.
+    const fallbackMean = isFiniteNumber(tempMax) && isFiniteNumber(tempMin)
+      ? (tempMax + tempMin) / 2
+      : (isFiniteNumber(tempMax) ? tempMax : tempMin);
 
-    buckets[date].temps.push(temperature_2m[i]);
-    buckets[date].codes.push(weathercode[i]);
-    buckets[date].rainProbs.push(precipitation_probability[i] ?? 0);
-  });
-
-  return Object.entries(buckets).map(([date, data]) => {
-    // Average temperature
-    const avg =
-      data.temps.reduce((sum, t) => sum + t, 0) / data.temps.length;
-
-    // Most frequent weather code = dominant condition of the day
-    const freq = {};
-    data.codes.forEach((c) => {
-      freq[c] = (freq[c] ?? 0) + 1;
-    });
-    const dominantCode = Number(
-      Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0]
-    );
-
-    // Worst-case rain probability of the day
-    const maxRain = Math.max(...data.rainProbs);
+    const temp = isFiniteNumber(tempMean) ? tempMean : fallbackMean;
+    const rawRainProbability = daily.precipitation_probability_max?.[index];
+    const rainProb = isFiniteNumber(rawRainProbability)
+      ? Math.min(100, Math.max(0, Math.round(rawRainProbability)))
+      : null;
 
     return {
       date,
-      temp: Math.round(avg * 10) / 10,       // one decimal place
-      condition: decodeWeatherCode(dominantCode),
-      rainProb: Math.round(maxRain),           // percentage 0–100
+      temp: isFiniteNumber(temp) ? roundToOneDecimal(temp) : null,
+      tempMax: isFiniteNumber(tempMax) ? roundToOneDecimal(tempMax) : null,
+      tempMin: isFiniteNumber(tempMin) ? roundToOneDecimal(tempMin) : null,
+      condition: decodeWeatherCode(daily.weather_code?.[index]),
+      rainProb,
+      windSpeedMax: isFiniteNumber(daily.wind_speed_10m_max?.[index])
+        ? roundToOneDecimal(daily.wind_speed_10m_max[index])
+        : null,
     };
   });
+
+  const usableDays = days.filter((day) => day.date && isFiniteNumber(day.temp));
+
+  if (usableDays.length === 0) {
+    throw new Error('The weather service returned incomplete daily temperatures. Please try again.');
+  }
+
+  return usableDays;
 }
 
 // ── generateInsight ──
-// Priority: heat → cold → rain → best day
-// Satisfies all test spec insight examples
+// Recommendations use daily high/low temperatures and maximum daily
+// precipitation probability. Unknown precipitation data is never treated
+// as a 0% chance of rain.
 export function generateInsight(days) {
-  // Heat warning (spec: temp > 35°C)
-  const hotDay = days.find((d) => d.temp > 35);
+  if (!Array.isArray(days) || days.length === 0) {
+    return {
+      icon: '⚠️',
+      text: 'A weather recommendation is unavailable because forecast data is missing.',
+    };
+  }
+
+  const hotDay = days.find((day) => {
+    const dailyHigh = isFiniteNumber(day.tempMax) ? day.tempMax : day.temp;
+    return isFiniteNumber(dailyHigh) && dailyHigh > 35;
+  });
+
   if (hotDay) {
+    const dailyHigh = isFiniteNumber(hotDay.tempMax) ? hotDay.tempMax : hotDay.temp;
     return {
       icon: '🔥',
-      text: `Very hot day expected on ${fmt(hotDay.date)} — ${hotDay.temp}°C. Stay hydrated and avoid prolonged sun exposure.`,
+      text: `Very hot conditions are expected on ${formatDate(hotDay.date)} — up to ${dailyHigh}°C. Stay hydrated and avoid prolonged sun exposure.`,
     };
   }
 
-  // Cold warning (spec: temp < 5°C)
-  const coldDay = days.find((d) => d.temp < 5);
+  const coldDay = days.find((day) => {
+    const dailyLow = isFiniteNumber(day.tempMin) ? day.tempMin : day.temp;
+    return isFiniteNumber(dailyLow) && dailyLow < 5;
+  });
+
   if (coldDay) {
+    const dailyLow = isFiniteNumber(coldDay.tempMin) ? coldDay.tempMin : coldDay.temp;
     return {
       icon: '🥶',
-      text: `Cold warning on ${fmt(coldDay.date)} — ${coldDay.temp}°C. Dress in layers and stay warm.`,
+      text: `Cold conditions are expected on ${formatDate(coldDay.date)} — down to ${dailyLow}°C. Dress in layers and stay warm.`,
     };
   }
 
-  // Rain warning (spec: rain probability > 60%)
-  const rainyDay = days.find((d) => d.rainProb > 60);
+  const rainyDay = days.find((day) => isFiniteNumber(day.rainProb) && day.rainProb > 60);
+
   if (rainyDay) {
     return {
       icon: '🌧️',
-      text: `Rain expected on ${fmt(rainyDay.date)} — ${rainyDay.rainProb}% chance of precipitation. Carry an umbrella.`,
+      text: `Rain is likely on ${formatDate(rainyDay.date)} — up to a ${rainyDay.rainProb}% chance of precipitation. Consider an indoor alternative.`,
     };
   }
 
-  // Best day: no heavy rain, closest to a comfortable 24°C
-  const best =
-    [...days]
-      .filter((d) => d.rainProb < 40)
-      .sort((a, b) => Math.abs(a.temp - 24) - Math.abs(b.temp - 24))[0] ??
-    days[0];
+  const unsuitableConditions = new Set([
+    'Thunderstorm',
+    'Freezing Rain',
+    'Snow',
+    'Snow Showers',
+  ]);
+
+  const suitableDays = days.filter((day) => (
+    isFiniteNumber(day.rainProb)
+    && day.rainProb < 40
+    && !unsuitableConditions.has(day.condition)
+    && (!isFiniteNumber(day.tempMax) || day.tempMax <= 35)
+    && (!isFiniteNumber(day.tempMin) || day.tempMin >= 5)
+  ));
+
+  const scoreDay = (day) => {
+    const temperatureComfort = Math.abs(day.temp - 24);
+    const rainPenalty = day.rainProb * 0.1;
+    const windPenalty = isFiniteNumber(day.windSpeedMax)
+      ? Math.max(0, day.windSpeedMax - 20) * 0.05
+      : 0;
+
+    return temperatureComfort + rainPenalty + windPenalty;
+  };
+
+  const bestDay = [...suitableDays].sort((a, b) => scoreDay(a) - scoreDay(b))[0];
+
+  if (bestDay) {
+    return {
+      icon: '✅',
+      text: `Best day for outdoor plans: ${formatDate(bestDay.date)} — ${formatTemperatureRange(bestDay)}, ${bestDay.condition.toLowerCase()}, and a ${bestDay.rainProb}% chance of rain.`,
+    };
+  }
+
+  const daysWithRainData = days.filter((day) => isFiniteNumber(day.rainProb));
+
+  if (daysWithRainData.length > 0) {
+    const lowestRainDay = [...daysWithRainData]
+      .sort((a, b) => a.rainProb - b.rainProb)[0];
+
+    return {
+      icon: 'ℹ️',
+      text: `No day clearly meets the preferred outdoor conditions. ${formatDate(lowestRainDay.date)} has the lowest forecast rain probability at ${lowestRainDay.rainProb}%. Check the forecast again before making plans.`,
+    };
+  }
 
   return {
-    icon: '✅',
-    text: `Best day to go out: ${fmt(best.date)} — ${best.temp}°C and ${best.condition.toLowerCase()} with only ${best.rainProb}% chance of rain.`,
+    icon: 'ℹ️',
+    text: 'The forecast does not include precipitation probabilities, so a reliable outdoor-day recommendation cannot be made yet.',
   };
 }
 
-// "2025-04-04" → "Friday, Apr 4"
-function fmt(dateStr) {
-  return new Date(`${dateStr}T12:00:00`).toLocaleDateString('en-US', {
+function formatDate(dateString) {
+  if (typeof dateString !== 'string') return 'the selected day';
+
+  const date = new Date(`${dateString}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return dateString;
+
+  return date.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
   });
+}
+
+function formatTemperatureRange(day) {
+  if (isFiniteNumber(day.tempMin) && isFiniteNumber(day.tempMax)) {
+    return `${day.tempMin}°C–${day.tempMax}°C`;
+  }
+
+  return `${day.temp}°C`;
 }
