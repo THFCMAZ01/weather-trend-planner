@@ -2,10 +2,11 @@
 // Manages all state and coordinates child components
 
 import { useState } from 'react';
-import SearchBar    from './components/SearchBar';
-import WeatherCard  from './components/WeatherCard';
-import TrendChart   from './components/TrendChart';
-import InsightCard  from './components/InsightCard';
+import SearchBar from './components/SearchBar';
+import WeatherCard from './components/WeatherCard';
+import TrendChart from './components/TrendChart';
+import ForecastList from './components/ForecastList';
+import InsightCard from './components/InsightCard';
 import {
   fetchWeather,
   processForecast,
@@ -13,21 +14,16 @@ import {
 } from './services/weatherService';
 
 export default function App() {
-  // weatherData: raw current weather object from Open-Meteo (or null)
   const [weatherData, setWeatherData] = useState(null);
-  // forecast: processed daily array [{ date, temp, condition, rainProb }]
-  const [forecast,    setForecast]    = useState([]);
-  // insight: { icon, text }
-  const [insight,     setInsight]     = useState(null);
-  // loading: true while awaiting API responses
-  const [loading,     setLoading]     = useState(false);
-  // error: human-readable string or empty
-  const [error,       setError]       = useState('');
+  const [forecast, setForecast] = useState([]);
+  const [insight, setInsight] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   async function handleSearch(city) {
     setLoading(true);
     setError('');
-    setWeatherData(null); // clear previous city results immediately
+    setWeatherData(null);
 
     try {
       const { current, forecast: rawForecast } = await fetchWeather(city);
@@ -44,8 +40,8 @@ export default function App() {
     }
   }
 
-  const showResults  = weatherData && !loading;
-  const showEmpty    = !weatherData && !loading && !error;
+  const showResults = weatherData && !loading;
+  const showEmpty = !weatherData && !loading && !error;
 
   return (
     <div className="app">
@@ -81,7 +77,11 @@ export default function App() {
               city={weatherData.name}
               temp={Math.round(weatherData.main.temp * 10) / 10}
               condition={weatherData.weather[0].main}
+              feelsLike={weatherData.main.feels_like}
+              humidity={weatherData.main.humidity}
+              windSpeed={weatherData.wind.speed}
             />
+            <ForecastList days={forecast} />
             <TrendChart days={forecast} />
             <InsightCard insight={insight} />
           </div>
