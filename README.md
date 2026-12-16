@@ -11,22 +11,27 @@ The application uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/do
 - View current temperature, apparent ("feels like") temperature, relative humidity, wind speed, and weather condition.
 - View a seven-day outlook with daily high and low temperatures, weather condition, precipitation probability, and maximum wind speed.
 - Explore the daily mean temperature trend in a line chart.
-- Read a weather insight that highlights heat, cold, rain, or a potentially suitable day for outdoor plans.
+- Choose general outdoor plans, walking, outdoor exercise, or a picnic to receive an activity-specific recommendation based on the seven-day forecast.
 - Responsive layout for desktop and mobile screens.
 
 ## Weather data and recommendation logic
 
 Weather values are provided by Open-Meteo. The application requests current conditions separately from daily forecast values; it does not use a fixed forecast hour as a substitute for current weather.
 
-The outdoor-planning insight uses simple, transparent heuristics in `src/services/weatherService.js`:
+The activity planner uses simple, transparent heuristics in `src/services/weatherService.js`. Users can choose one of four planning profiles:
 
-- A daily high above 35°C triggers a heat warning.
-- A daily low below 5°C triggers a cold warning.
-- A daily precipitation probability above 60% triggers a rain warning.
-- A potential outdoor day must have a known precipitation probability below 40%, avoid the app's severe-weather exclusions, and stay within the configured temperature limits.
-- Remaining suitable days are ranked using temperature comfort, rain probability, and a wind penalty.
+| Activity | Daily low | Daily high | Maximum rain probability | Maximum wind |
+| --- | ---: | ---: | ---: | ---: |
+| General outdoor plans | Uses the general insight rules | Uses the general insight rules | Below 40% for a suitable day | Included in ranking |
+| Walking | 5°C | 33°C | 40% | 35 km/h |
+| Outdoor exercise | 8°C | 30°C | 30% | 25 km/h |
+| Picnic | 12°C | 32°C | 20% | 20 km/h |
 
-These are general planning hints, not severe-weather alerts or guarantees. Forecasts can change, and users should check current local conditions before making decisions. Missing precipitation-probability data is treated as unknown rather than as a 0% chance of rain.
+For activity-specific profiles, a day must have complete daily high, low, rain-probability, and wind-speed values. Days with thunderstorms, freezing rain, snow, or snow showers are excluded. Picnic recommendations also exclude forecast drizzle and rain conditions. Suitable days are ranked by how close their average temperature is to the profile's preferred temperature, with small penalties for rain probability and wind. If no day meets the preferred conditions, the app explains why the closest option does not qualify.
+
+The general insight retains its separate heat, cold, and rain guidance. Its original thresholds are a daily high above 35°C for a heat warning, a daily low below 5°C for a cold warning, and daily precipitation probability above 60% for a rain warning.
+
+These are planning preferences, not severe-weather alerts, medical advice, or guarantees of safety or comfort. Forecasts can change, and users should check current local conditions before making decisions. Missing precipitation-probability data is treated as unknown rather than as a 0% chance of rain.
 
 ## Tech stack
 
