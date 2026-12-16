@@ -93,7 +93,8 @@ test('does not recommend a day when every rain probability is high', () => {
     },
   ]);
 
-  assert.match(insight.text, /No day clearly meets/);
+  assert.match(insight.text, /Rain is likely/);
+  assert.match(insight.text, /85% chance of precipitation/);
   assert.doesNotMatch(insight.text, /Best day for outdoor plans/);
 });
 
