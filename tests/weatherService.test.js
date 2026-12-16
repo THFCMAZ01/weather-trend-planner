@@ -349,3 +349,100 @@ test('times out when a service request does not respond', async () => {
     globalThis.clearTimeout = originalClearTimeout;
   }
 });
+
+
+test('recommends a suitable day for outdoor exercise using activity limits', async () => {
+  const { generateActivityInsight } = await import('../src/services/weatherService.js');
+  const insight = generateActivityInsight([
+    {
+      date: '2026-12-16',
+      temp: 24,
+      tempMax: 31,
+      tempMin: 18,
+      rainProb: 10,
+      windSpeedMax: 12,
+      condition: 'Clear',
+    },
+    {
+      date: '2026-12-17',
+      temp: 22,
+      tempMax: 27,
+      tempMin: 16,
+      rainProb: 5,
+      windSpeedMax: 10,
+      condition: 'Partly Cloudy',
+    },
+  ], 'exercise');
+
+  assert.match(insight.text, /Best day for outdoor exercise/);
+  assert.match(insight.text, /Dec 17/);
+});
+
+test('uses stricter rain limits for a picnic than for walking', async () => {
+  const { generateActivityInsight } = await import('../src/services/weatherService.js');
+  const forecast = [{
+    date: '2026-12-16',
+    temp: 24,
+    tempMax: 28,
+    tempMin: 18,
+    rainProb: 30,
+    windSpeedMax: 12,
+    condition: 'Partly Cloudy',
+  }];
+
+  const walking = generateActivityInsight(forecast, 'walking');
+  const picnic = generateActivityInsight(forecast, 'picnic');
+
+  assert.match(walking.text, /Best day for walking/);
+  assert.match(picnic.text, /No day meets the preferred conditions for a picnic/);
+  assert.match(picnic.text, /rain probability is 30%/);
+});
+
+test('does not recommend outdoor exercise during thunderstorms', async () => {
+  const { generateActivityInsight } = await import('../src/services/weatherService.js');
+  const insight = generateActivityInsight([{
+    date: '2026-12-16',
+    temp: 24,
+    tempMax: 28,
+    tempMin: 18,
+    rainProb: 5,
+    windSpeedMax: 10,
+    condition: 'Thunderstorm',
+  }], 'exercise');
+
+  assert.match(insight.text, /No day meets the preferred conditions/);
+  assert.match(insight.text, /thunderstorm conditions/);
+});
+
+test('requires complete forecast measurements for activity recommendations', async () => {
+  const { generateActivityInsight } = await import('../src/services/weatherService.js');
+  const insight = generateActivityInsight([{
+    date: '2026-12-16',
+    temp: 24,
+    tempMax: 28,
+    tempMin: 18,
+    rainProb: null,
+    windSpeedMax: 10,
+    condition: 'Clear',
+  }], 'walking');
+
+  assert.match(insight.text, /not enough forecast detail/);
+});
+
+test('keeps the original general recommendation for the general activity', async () => {
+  const { generateActivityInsight } = await import('../src/services/weatherService.js');
+  const days = [{
+    date: '2026-12-16',
+    temp: 24,
+    tempMax: 28,
+    tempMin: 18,
+    rainProb: 10,
+    windSpeedMax: 12,
+    condition: 'Clear',
+  }];
+
+  assert.deepEqual(
+    generateActivityInsight(days, 'general'),
+    generateInsight(days),
+  );
+});
