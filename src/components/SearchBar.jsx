@@ -1,7 +1,7 @@
 // SearchBar.jsx
 // Props:
 //   onSearch(city: string) — called on valid submit
-//   loading: boolean       — disables input and button during fetch
+//   loading: boolean       — indicates that a request is currently running
 
 import { useState } from 'react';
 
@@ -27,7 +27,6 @@ export default function SearchBar({ onSearch, loading }) {
           placeholder="e.g. Lusaka, London, Nairobi"
           value={city}
           onChange={(e) => setCity(e.target.value)}
-          disabled={loading}
           autoComplete="off"
           autoCorrect="off"
           spellCheck="false"
@@ -35,12 +34,18 @@ export default function SearchBar({ onSearch, loading }) {
         />
         <button
           type="submit"
-          disabled={loading || !city.trim()}
-          aria-label="Search weather"
+          disabled={!city.trim()}
+          aria-label={loading ? 'Search weather again' : 'Search weather'}
         >
-          {loading ? <span className="spinner" aria-hidden="true" /> : 'Search'}
+          {loading && <span className="spinner" aria-hidden="true" />}
+          {loading ? 'Search again' : 'Search'}
         </button>
       </div>
+      {loading && (
+        <p className="search-bar__status" role="status">
+          A search is already running. You can start another search.
+        </p>
+      )}
     </form>
   );
 }
