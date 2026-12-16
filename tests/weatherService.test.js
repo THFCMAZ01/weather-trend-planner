@@ -189,3 +189,134 @@ test('rejects invalid coordinates before requesting a forecast', async () => {
     /Choose a valid location/,
   );
 });
+
+
+test('fetches weather for the selected coordinates and maps current conditions', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl;
+
+  globalThis.fetch = async (url) => {
+    requestedUrl = new URL(url);
+
+    return {
+      ok: true,
+      json: async () => ({
+        current: {
+          temperature_2m: 27.4,
+          apparent_temperature: 29.1,
+          relative_humidity_2m: 62,
+          weather_code: 2,
+          wind_speed_10m: 12.8,
+          wind_direction_10m: 140,
+          wind_gusts_10m: 20.5,
+          precipitation: 0,
+          is_day: 1,
+          time: '2026-12-16T14:00',
+        },
+        daily: { time: ['2026-12-16'] },
+      }),
+    };
+  };
+
+  try {
+    const result = await fetchWeatherForLocation({
+      name: 'Lusaka',
+      admin1: 'Lusaka Province',
+      country: 'Zambia',
+      latitude: -15.4167,
+      longitude: 28.2833,
+    });
+
+    assert.equal(requestedUrl.searchParams.get('latitude'), '-15.4167');
+    assert.equal(requestedUrl.searchParams.get('longitude'), '28.2833');
+    assert.equal(result.current.name, 'Lusaka, Lusaka Province, Zambia');
+    assert.equal(result.current.main.temp, 27.4);
+    assert.equal(result.current.main.feels_like, 29.1);
+    assert.equal(result.current.main.humidity, 62);
+    assert.equal(result.current.weather[0].main, 'Partly Cloudy');
+    assert.equal(result.current.wind.speed, 12.8);
+    assert.equal(result.current.observedAt, '2026-12-16T14:00');
+    assert.deepEqual(result.forecast.daily.time, ['2026-12-16']);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('reports a network error when location search cannot reach its service', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new TypeError('Network unavailable');
+  };
+
+  try {
+    await assert.rejects(
+      searchLocations('Lusaka'),
+      /Unable to reach the location search service/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('reports an unavailable forecast service for a non-success HTTP response', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 503,
+  });
+
+  try {
+    await assert.rejects(
+      fetchWeatherForLocation({
+        name: 'Lusaka',
+        latitude: -15.4167,
+        longitude: 28.2833,
+      }),
+      /The weather forecast service is temporarily unavailable/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('reports an invalid response when the geocoding service returns malformed JSON', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => {
+      throw new SyntaxError('Unexpected token');
+    },
+  });
+
+  try {
+    await assert.rejects(
+      searchLocations('Lusaka'),
+      /The location search service returned an invalid response/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('rejects a forecast response without a numeric current temperature', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      current: { temperature_2m: 'warm' },
+    }),
+  });
+
+  try {
+    await assert.rejects(
+      fetchWeatherForLocation({
+        name: 'Lusaka',
+        latitude: -15.4167,
+        longitude: 28.2833,
+      }),
+      /Current weather data is unavailable/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
