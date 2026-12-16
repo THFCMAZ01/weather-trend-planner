@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   decodeWeatherCode,
+  searchLocations,
+  fetchWeatherForLocation,
   processForecast,
   generateInsight,
 } from '../src/services/weatherService.js';
@@ -109,4 +111,81 @@ test('does not treat missing rain probability as zero rain', () => {
   }]);
 
   assert.match(insight.text, /does not include precipitation probabilities/);
+});
+
+
+test('searches multiple location matches and keeps their region details', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl;
+
+  globalThis.fetch = async (url) => {
+    requestedUrl = new URL(url);
+    return {
+      ok: true,
+      json: async () => ({
+        results: [
+          {
+            name: 'Springfield',
+            latitude: 39.78,
+            longitude: -89.64,
+            admin1: 'Illinois',
+            country: 'United States',
+            country_code: 'US',
+            timezone: 'America/Chicago',
+          },
+          {
+            name: 'Springfield',
+            latitude: 42.10,
+            longitude: -72.59,
+            admin1: 'Massachusetts',
+            country: 'United States',
+            country_code: 'US',
+            timezone: 'America/New_York',
+          },
+          {
+            name: 'Invalid result',
+            latitude: null,
+            longitude: 12,
+            country: 'Nowhere',
+          },
+        ],
+      }),
+    };
+  };
+
+  try {
+    const locations = await searchLocations('Springfield');
+
+    assert.equal(requestedUrl.searchParams.get('count'), '5');
+    assert.equal(locations.length, 2);
+    assert.equal(locations[0].admin1, 'Illinois');
+    assert.equal(locations[1].admin1, 'Massachusetts');
+    assert.equal(locations[0].countryCode, 'US');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('reports when a city search has no matches', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ results: [] }),
+  });
+
+  try {
+    await assert.rejects(
+      searchLocations('NotARealPlace'),
+      /No locations found/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('rejects invalid coordinates before requesting a forecast', async () => {
+  await assert.rejects(
+    fetchWeatherForLocation({ name: 'Unknown', latitude: null, longitude: 10 }),
+    /Choose a valid location/,
+  );
 });
