@@ -1,40 +1,65 @@
 // WeatherCard.jsx
-// Props:
-//   city: string       — e.g. "Lusaka, Zambia"
-//   temp: number       — current temperature in °C
-//   condition: string  — e.g. "Clear", "Rain"
+// Displays current conditions and a few useful live weather measurements.
 
 const CONDITION_ICONS = {
-  'Clear':           '☀️',
-  'Partly Cloudy':   '⛅',
-  'Overcast':        '☁️',
-  'Cloudy':          '☁️',
-  'Foggy':           '🌫️',
-  'Drizzle':         '🌦️',
-  'Freezing Drizzle':'🌨️',
-  'Rain':            '🌧️',
-  'Freezing Rain':   '🌨️',
-  'Snow':            '❄️',
-  'Rain Showers':    '🌧️',
-  'Snow Showers':    '🌨️',
-  'Thunderstorm':    '⛈️',
+  Clear: '☀️',
+  'Partly Cloudy': '⛅',
+  Overcast: '☁️',
+  Cloudy: '☁️',
+  Foggy: '🌫️',
+  Drizzle: '🌦️',
+  'Freezing Drizzle': '🌨️',
+  Rain: '🌧️',
+  'Freezing Rain': '🌨️',
+  Snow: '❄️',
+  'Rain Showers': '🌧️',
+  'Snow Showers': '🌨️',
+  Thunderstorm: '⛈️',
 };
 
-export default function WeatherCard({ city, temp, condition }) {
+function displayValue(value, suffix = '') {
+  return Number.isFinite(value) ? `${Math.round(value * 10) / 10}${suffix}` : '—';
+}
+
+export default function WeatherCard({
+  city,
+  temp,
+  condition,
+  feelsLike,
+  humidity,
+  windSpeed,
+}) {
   const icon = CONDITION_ICONS[condition] ?? '🌡️';
 
   return (
-    <div className="weather-card">
+    <section className="weather-card" aria-label="Current weather">
+      <div className="weather-card__eyebrow">Current weather</div>
       <div className="weather-card__header">
         <span className="weather-card__icon" aria-hidden="true">{icon}</span>
         <h2 className="weather-card__city">{city}</h2>
       </div>
+
       <div className="weather-card__body">
         <span className="weather-card__temp" aria-label={`${temp} degrees Celsius`}>
           {temp}°C
         </span>
         <span className="weather-card__condition">{condition}</span>
       </div>
-    </div>
+
+      <div className="weather-card__metrics" aria-label="Additional weather details">
+        <div className="weather-card__metric">
+          <span className="weather-card__metric-label">Feels like</span>
+          <strong>{displayValue(feelsLike, '°C')}</strong>
+        </div>
+        <div className="weather-card__metric">
+          <span className="weather-card__metric-label">Humidity</span>
+          <strong>{displayValue(humidity, '%')}</strong>
+        </div>
+        <div className="weather-card__metric">
+          <span className="weather-card__metric-label">Wind</span>
+          <strong>{displayValue(windSpeed, ' km/h')}</strong>
+        </div>
+      </div>
+    </section>
   );
 }
