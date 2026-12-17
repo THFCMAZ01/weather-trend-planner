@@ -28,6 +28,7 @@ export default function WeatherCard({
   feelsLike,
   humidity,
   windSpeed,
+  temperatureUnit = 'celsius',
 }) {
   const icon = CONDITION_ICONS[condition] ?? '🌡️';
 
@@ -40,8 +41,8 @@ export default function WeatherCard({
       </div>
 
       <div className="weather-card__body">
-        <span className="weather-card__temp" aria-label={`${temp} degrees Celsius`}>
-          {temp}°C
+        <span className="weather-card__temp" aria-label={`${temp} degrees ${temperatureUnit === 'fahrenheit' ? 'Fahrenheit' : 'Celsius'}`}>
+          {displayValue(temperatureUnit === 'fahrenheit' ? (temp * 9) / 5 + 32 : temp)}°{temperatureUnit === 'fahrenheit' ? 'F' : 'C'}
         </span>
         <span className="weather-card__condition">{condition}</span>
       </div>
@@ -49,7 +50,7 @@ export default function WeatherCard({
       <div className="weather-card__metrics" aria-label="Additional weather details">
         <div className="weather-card__metric">
           <span className="weather-card__metric-label">Feels like</span>
-          <strong>{displayValue(feelsLike, '°C')}</strong>
+          <strong>{displayValue(temperatureUnit === 'fahrenheit' ? (feelsLike * 9) / 5 + 32 : feelsLike, temperatureUnit === 'fahrenheit' ? '°F' : '°C')}</strong>
         </div>
         <div className="weather-card__metric">
           <span className="weather-card__metric-label">Humidity</span>
