@@ -22,7 +22,7 @@ ChartJS.register(
   Legend
 );
 
-export default function TrendChart({ days }) {
+export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
   const labels = days.map((d) =>
     new Date(`${d.date}T12:00:00`).toLocaleDateString('en-US', {
       weekday: 'short',
@@ -31,7 +31,7 @@ export default function TrendChart({ days }) {
     })
   );
 
-  const temps = days.map((d) => d.temp);
+  const temps = days.map((d) => (temperatureUnit === 'fahrenheit' ? (d.temp * 9) / 5 + 32 : d.temp));
 
   // Compute clean Y-axis min/max to avoid floating point tick values
   const minTemp = Math.floor(Math.min(...temps)) - 1;
@@ -41,7 +41,7 @@ export default function TrendChart({ days }) {
     labels,
     datasets: [
       {
-        label: 'Temperature (°C)',
+        label: `Temperature (°${temperatureUnit === 'fahrenheit' ? 'F' : 'C'})`,
         data: temps,
         fill: true,
         backgroundColor: 'rgba(56, 189, 248, 0.07)',
@@ -77,7 +77,7 @@ export default function TrendChart({ days }) {
         displayColors: false,
         callbacks: {
           title: (items) => items[0].label,
-          label: (ctx) => ` ${ctx.parsed.y.toFixed(1)}°C`,
+          label: (ctx) => ` ${ctx.parsed.y.toFixed(1)}°${temperatureUnit === 'fahrenheit' ? 'F' : 'C'}`,
         },
       },
     },
