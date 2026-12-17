@@ -29,11 +29,13 @@ function formatDay(dateString) {
   });
 }
 
-function displayTemperature(value) {
-  return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
+function displayTemperature(value, unit) {
+  if (!Number.isFinite(value)) return '—';
+  const converted = unit === 'fahrenheit' ? (value * 9) / 5 + 32 : value;
+  return `${Math.round(converted)}°${unit === 'fahrenheit' ? 'F' : 'C'}`;
 }
 
-export default function ForecastList({ days }) {
+export default function ForecastList({ days, temperatureUnit = 'celsius' }) {
   if (!Array.isArray(days) || days.length === 0) return null;
 
   return (
@@ -57,8 +59,8 @@ export default function ForecastList({ days }) {
               <p className="forecast-day__condition">{day.condition}</p>
 
               <div className="forecast-day__temperatures" aria-label="Daily temperature range">
-                <strong>{displayTemperature(day.tempMax)}</strong>
-                <span>{displayTemperature(day.tempMin)}</span>
+                <strong>{displayTemperature(day.tempMax, temperatureUnit)}</strong>
+                <span>{displayTemperature(day.tempMin, temperatureUnit)}</span>
               </div>
 
               <div className="forecast-day__rain">
