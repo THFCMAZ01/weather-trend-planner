@@ -16,6 +16,19 @@ function roundToOneDecimal(value) {
   return Math.round(value * 10) / 10;
 }
 
+// Forecast values stay in Celsius internally so recommendation thresholds
+// remain consistent. Convert only when presenting temperatures to the user.
+export function convertTemperature(value, unit = 'celsius') {
+  if (!isFiniteNumber(value)) return null;
+  return unit === 'fahrenheit' ? (value * 9) / 5 + 32 : value;
+}
+
+export function formatTemperature(value, unit = 'celsius', digits = 0) {
+  const converted = convertTemperature(value, unit);
+  if (!isFiniteNumber(converted)) return '—';
+  return `${converted.toFixed(digits)}°${unit === 'fahrenheit' ? 'F' : 'C'}`;
+}
+
 // Keep network and response errors readable for the UI.
 async function requestJson(url, serviceName) {
   const controller = new AbortController();
@@ -260,7 +273,7 @@ export function processForecast(forecastData) {
 // Recommendations use daily high/low temperatures and maximum daily
 // precipitation probability. Unknown precipitation data is never treated
 // as a 0% chance of rain.
-export function generateInsight(days) {
+export function generateInsight(days, temperatureUnit = 'celsius') {
   if (!Array.isArray(days) || days.length === 0) {
     return {
       icon: '⚠️',
@@ -277,7 +290,7 @@ export function generateInsight(days) {
     const dailyHigh = isFiniteNumber(hotDay.tempMax) ? hotDay.tempMax : hotDay.temp;
     return {
       icon: '🔥',
-      text: `Very hot conditions are expected on ${formatDate(hotDay.date)} — up to ${dailyHigh}°C. Stay hydrated and avoid prolonged sun exposure.`,
+      text: `Very hot conditions are expected on ${formatDate(hotDay.date)} — up to ${formatTemperature(dailyHigh, temperatureUnit)}. Stay hydrated and avoid prolonged sun exposure.`,
     };
   }
 
@@ -290,7 +303,7 @@ export function generateInsight(days) {
     const dailyLow = isFiniteNumber(coldDay.tempMin) ? coldDay.tempMin : coldDay.temp;
     return {
       icon: '🥶',
-      text: `Cold conditions are expected on ${formatDate(coldDay.date)} — down to ${dailyLow}°C. Dress in layers and stay warm.`,
+      text: `Cold conditions are expected on ${formatDate(coldDay.date)} — down to ${formatTemperature(dailyLow, temperatureUnit)}. Dress in layers and stay warm.`,
     };
   }
 
@@ -333,7 +346,7 @@ export function generateInsight(days) {
   if (bestDay) {
     return {
       icon: '✅',
-      text: `Best day for outdoor plans: ${formatDate(bestDay.date)} — ${formatTemperatureRange(bestDay)}, ${bestDay.condition.toLowerCase()}, and a ${bestDay.rainProb}% chance of rain.`,
+      text: `Best day for outdoor plans: ${formatDate(bestDay.date)} — ${formatTemperatureRange(bestDay, temperatureUnit)}, ${bestDay.condition.toLowerCase()}, and a ${bestDay.rainProb}% chance of rain.`,
     };
   }
 
@@ -400,7 +413,7 @@ const WET_WEATHER_CONDITIONS = new Set([
   'Freezing Rain',
 ]);
 
-function getActivityViolations(day, profile, activity) {
+function getActivityViolations(day, profile, activity, temperatureUnit) {
   const violations = [];
 
   if (SEVERE_WEATHER_CONDITIONS.has(day.condition)) {
@@ -409,13 +422,13 @@ function getActivityViolations(day, profile, activity) {
 
   if (day.tempMax > profile.maximumHigh) {
     violations.push(
-      `the high reaches ${day.tempMax}°C (preferred limit: ${profile.maximumHigh}°C)`,
+      `the high reaches ${formatTemperature(day.tempMax, temperatureUnit)} (preferred limit: ${formatTemperature(profile.maximumHigh, temperatureUnit)})`,
     );
   }
 
   if (day.tempMin < profile.minimumLow) {
     violations.push(
-      `the overnight low falls to ${day.tempMin}°C (preferred minimum: ${profile.minimumLow}°C)`,
+      `the overnight low falls to ${formatTemperature(day.tempMin, temperatureUnit)} (preferred minimum: ${formatTemperature(profile.minimumLow, temperatureUnit)})`,
     );
   }
 
@@ -440,9 +453,9 @@ function getActivityViolations(day, profile, activity) {
 
 // Return a recommendation for the selected activity. General outdoor plans
 // continue to use the original recommendation rules for backwards compatibility.
-export function generateActivityInsight(days, activity = 'general') {
+export function generateActivityInsight(days, activity = 'general', temperatureUnit = 'celsius') {
   if (activity === 'general' || !ACTIVITY_RULES[activity]) {
-    return generateInsight(days);
+    return generateInsight(days, temperatureUnit);
   }
 
   if (!Array.isArray(days) || days.length === 0) {
@@ -469,7 +482,7 @@ export function generateActivityInsight(days, activity = 'general') {
 
   const evaluatedDays = completeDays.map((day) => ({
     day,
-    violations: getActivityViolations(day, profile, activity),
+    violations: getActivityViolations(day, profile, activity, temperatureUnit),
   }));
 
   const suitableDays = evaluatedDays
@@ -496,7 +509,7 @@ export function generateActivityInsight(days, activity = 'general') {
 
     return {
       icon: '✅',
-      text: `Best day for ${profile.label}: ${formatDate(bestDay.date)} — ${formatTemperatureRange(bestDay)}, ${bestDay.condition.toLowerCase()}, a ${bestDay.rainProb}% chance of rain, and winds up to ${bestDay.windSpeedMax} km/h.`,
+      text: `Best day for ${profile.label}: ${formatDate(bestDay.date)} — ${formatTemperatureRange(bestDay, temperatureUnit)}, ${bestDay.condition.toLowerCase()}, a ${bestDay.rainProb}% chance of rain, and winds up to ${bestDay.windSpeedMax} km/h.`,
     };
   }
 
@@ -524,10 +537,10 @@ function formatDate(dateString) {
   });
 }
 
-function formatTemperatureRange(day) {
+function formatTemperatureRange(day, temperatureUnit = 'celsius') {
   if (isFiniteNumber(day.tempMin) && isFiniteNumber(day.tempMax)) {
-    return `${day.tempMin}°C–${day.tempMax}°C`;
+    return `${formatTemperature(day.tempMin, temperatureUnit)}–${formatTemperature(day.tempMax, temperatureUnit)}`;
   }
 
-  return `${day.temp}°C`;
+  return formatTemperature(day.temp, temperatureUnit);
 }

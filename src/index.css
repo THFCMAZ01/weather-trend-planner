@@ -770,3 +770,39 @@ body {
   font-size: 11px;
   line-height: 1.5;
 }
+
+
+/* Temperature unit preference */
+.temperature-unit-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.temperature-unit-control label {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.temperature-unit-control select {
+  min-height: 38px;
+  padding: 7px 12px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.temperature-unit-control select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 540px) {
+  .temperature-unit-control {
+    flex-wrap: wrap;
+  }
+}

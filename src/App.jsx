@@ -21,6 +21,7 @@ export default function App() {
   const [forecast, setForecast] = useState([]);
   const [insight, setInsight] = useState(null);
   const [activity, setActivity] = useState('general');
+  const [temperatureUnit, setTemperatureUnit] = useState('celsius');
   const [locationChoices, setLocationChoices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +35,7 @@ export default function App() {
     const days = processForecast(rawForecast);
     setWeatherData(current);
     setForecast(days);
-    setInsight(generateActivityInsight(days, activity));
+    setInsight(generateActivityInsight(days, activity, temperatureUnit));
     setLocationChoices([]);
   }
 
@@ -91,7 +92,15 @@ export default function App() {
 
   function handleActivityChange(nextActivity) {
     setActivity(nextActivity);
-    setInsight(generateActivityInsight(forecast, nextActivity));
+    setInsight(generateActivityInsight(forecast, nextActivity, temperatureUnit));
+  }
+
+  function handleTemperatureUnitChange(event) {
+    const nextUnit = event.target.value;
+    setTemperatureUnit(nextUnit);
+    if (forecast.length > 0) {
+      setInsight(generateActivityInsight(forecast, activity, nextUnit));
+    }
   }
 
   const showResults = weatherData && !loading;
@@ -108,6 +117,17 @@ export default function App() {
         <p className="app-header__subtitle">
           Forecast analysis &amp; outdoor activity planner
         </p>
+        <div className="temperature-unit-control">
+          <label htmlFor="temperature-unit">Temperature unit</label>
+          <select
+            id="temperature-unit"
+            value={temperatureUnit}
+            onChange={handleTemperatureUnitChange}
+          >
+            <option value="celsius">Celsius (°C)</option>
+            <option value="fahrenheit">Fahrenheit (°F)</option>
+          </select>
+        </div>
       </header>
 
       <main>
@@ -144,9 +164,10 @@ export default function App() {
               feelsLike={weatherData.main.feels_like}
               humidity={weatherData.main.humidity}
               windSpeed={weatherData.wind.speed}
+              temperatureUnit={temperatureUnit}
             />
-            <ForecastList days={forecast} />
-            <TrendChart days={forecast} />
+            <ForecastList days={forecast} temperatureUnit={temperatureUnit} />
+            <TrendChart days={forecast} temperatureUnit={temperatureUnit} />
             <InsightCard
               insight={insight}
               activity={activity}
