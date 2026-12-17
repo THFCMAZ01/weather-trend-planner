@@ -112,22 +112,23 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <div className="app-header__badge">BSE 3350 · Full-Stack Web Dev</div>
-        <h1 className="app-header__title">Weather Trend Planner</h1>
-        <p className="app-header__subtitle">
-          Forecast analysis &amp; outdoor activity planner
-        </p>
-        <div className="temperature-unit-control">
-          <label htmlFor="temperature-unit">Temperature unit</label>
-          <select
-            id="temperature-unit"
-            value={temperatureUnit}
-            onChange={handleTemperatureUnitChange}
-          >
-            <option value="celsius">Celsius (°C)</option>
-            <option value="fahrenheit">Fahrenheit (°F)</option>
-          </select>
+        <div className="app-header__top">
+          <div className="brand-lockup">
+            <span className="brand-mark" aria-hidden="true">WT</span>
+            <div>
+              <p className="brand-kicker">Weather intelligence</p>
+              <h1 className="app-header__title">Weather Trend</h1>
+            </div>
+          </div>
+          <div className="temperature-unit-control">
+            <label htmlFor="temperature-unit">Units</label>
+            <select id="temperature-unit" value={temperatureUnit} onChange={handleTemperatureUnitChange}>
+              <option value="celsius">°C Celsius</option>
+              <option value="fahrenheit">°F Fahrenheit</option>
+            </select>
+          </div>
         </div>
+        <p className="app-header__subtitle">Understand the forecast. Make better plans.</p>
       </header>
 
       <main>
@@ -185,7 +186,7 @@ export default function App() {
       </main>
 
       <footer className="app-footer">
-        Powered by Open-Meteo · BSE 3350 Assignment · {new Date().getFullYear()}
+        Weather data by Open-Meteo · Forecast planning · {new Date().getFullYear()}
       </footer>
     </div>
   );
