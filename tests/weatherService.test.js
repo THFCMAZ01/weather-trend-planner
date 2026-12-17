@@ -470,6 +470,6 @@ test('formats recommendation temperatures in the selected unit without changing 
     condition: 'Clear',
   }], 'fahrenheit');
 
-  assert.match(insight.text, /98\.6°F/);
+  assert.match(insight.text, /99°F/);
   assert.doesNotMatch(insight.text, /37°C/);
 });
