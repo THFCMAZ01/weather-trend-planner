@@ -6,6 +6,8 @@ import {
   fetchWeatherForLocation,
   processForecast,
   generateInsight,
+  convertTemperature,
+  formatTemperature,
 } from '../src/services/weatherService.js';
 
 test('decodes common WMO weather codes', () => {
@@ -445,4 +447,29 @@ test('keeps the original general recommendation for the general activity', async
     generateActivityInsight(days, 'general'),
     generateInsight(days),
   );
+});
+
+
+test('converts Celsius to Fahrenheit and formats the selected unit', () => {
+  assert.equal(convertTemperature(0, 'fahrenheit'), 32);
+  assert.equal(convertTemperature(100, 'fahrenheit'), 212);
+  assert.equal(convertTemperature(32, 'celsius'), 32);
+  assert.equal(convertTemperature(null, 'fahrenheit'), null);
+  assert.equal(formatTemperature(20, 'celsius'), '20°C');
+  assert.equal(formatTemperature(20, 'fahrenheit'), '68°F');
+  assert.equal(formatTemperature(20.25, 'fahrenheit', 1), '68.5°F');
+});
+
+test('formats recommendation temperatures in the selected unit without changing Celsius rules', () => {
+  const insight = generateInsight([{
+    date: '2026-12-16',
+    temp: 29,
+    tempMax: 37,
+    tempMin: 21,
+    rainProb: 5,
+    condition: 'Clear',
+  }], 'fahrenheit');
+
+  assert.match(insight.text, /98\.6°F/);
+  assert.doesNotMatch(insight.text, /37°C/);
 });
