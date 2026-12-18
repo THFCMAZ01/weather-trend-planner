@@ -8,6 +8,7 @@ import {
   generateInsight,
   convertTemperature,
   formatTemperature,
+  formatTemperatureForAccessibility,
 } from '../src/services/weatherService.js';
 
 test('decodes common WMO weather codes', () => {
@@ -473,3 +474,20 @@ test('formats recommendation temperatures in the selected unit without changing 
   assert.match(insight.text, /99°F/);
   assert.doesNotMatch(insight.text, /37°C/);
 });
+
+
+test('formats accessible current temperatures in the selected unit', () => {
+  assert.equal(
+    formatTemperatureForAccessibility(27.4, 'celsius'),
+    '27.4 degrees Celsius',
+  );
+  assert.equal(
+    formatTemperatureForAccessibility(27.4, 'fahrenheit'),
+    '81.3 degrees Fahrenheit',
+  );
+  assert.equal(
+    formatTemperatureForAccessibility(null, 'fahrenheit'),
+    'Temperature unavailable',
+  );
+});
+
