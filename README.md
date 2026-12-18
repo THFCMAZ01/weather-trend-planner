@@ -40,7 +40,8 @@ These are planning preferences, not severe-weather alerts, medical advice, or gu
 - JavaScript (ES modules)
 - Chart.js with `react-chartjs-2`
 - Open-Meteo Geocoding and Forecast APIs
-- Node.js built-in test runner (`node:test`)
+- Node.js built-in test runner (`node:test`) for weather-service tests
+- Vitest, React Testing Library, user-event, and jsdom for React UI interaction tests
 - ESLint
 
 ## Getting started
@@ -76,9 +77,13 @@ npm test
 npm run build
 ```
 
-- `npm run lint` checks the source with ESLint.
-- `npm test` runs the weather-service unit tests with Node's built-in test runner.
+- `npm run lint` checks the source and test files with ESLint.
+- `npm test` runs the weather-service unit tests with Node's built-in test runner, followed by the React UI interaction tests with Vitest.
+- `npm run test:ui` runs only the UI interaction tests once.
+- `npm run test:ui:watch` starts Vitest in watch mode while developing tests.
 - `npm run build` creates the production build in `dist/`.
+
+The UI tests use jsdom to exercise user interactions and application state. They do not replace testing the rendered layout in a real browser or on physical devices.
 
 ## Project structure
 
@@ -100,11 +105,15 @@ weather-trend-planner/
 │   ├── index.css
 │   └── main.jsx
 ├── tests/
+│   ├── ui/
+│   │   └── App.test.jsx
+│   ├── setup.js
 │   └── weatherService.test.js
 ├── PROMPTS.md
 ├── index.html
 ├── package.json
-└── vite.config.js
+├── vite.config.js
+└── vitest.config.js
 ```
 
 ## Deployment
