@@ -88,7 +88,7 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
         },
         ticks: {
           color: '#5a7a96',
-          font: { family: 'Outfit', size: 11 },
+          font: { family: 'Manrope', size: 11 },
           maxRotation: 30,
           minRotation: 0,
           // autoSkip prevents label cramming on small screens
@@ -105,7 +105,7 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
         },
         ticks: {
           color: '#5a7a96',
-          font: { family: 'Space Mono', size: 11 },
+          font: { family: 'DM Mono', size: 11 },
           // stepSize forces whole-number ticks — kills the .40000000002 bug
           stepSize: 1,
           // Round whatever Chart.js passes just to be double-safe
