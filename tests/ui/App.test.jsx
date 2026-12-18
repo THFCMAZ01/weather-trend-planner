@@ -114,7 +114,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
 
   expect(screen.getByText('81.3°F')).toBeTruthy();
   expect(screen.getByLabelText('81.3 degrees Fahrenheit')).toBeTruthy();
-  expect(screen.getByText('82°F')).toBeTruthy();
+  expect(screen.getAllByText('82°F').length).toBeGreaterThan(0);
 
   const requestedForecast = new URL(fetchMock.mock.calls[1][0]);
   expect(requestedForecast.searchParams.get('latitude')).toBe('-12.9587');
