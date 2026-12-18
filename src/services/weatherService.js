@@ -29,6 +29,16 @@ export function formatTemperature(value, unit = 'celsius', digits = 0) {
   return `${converted.toFixed(digits)}°${unit === 'fahrenheit' ? 'F' : 'C'}`;
 }
 
+// Match the visible current-temperature value in screen-reader announcements.
+export function formatTemperatureForAccessibility(value, unit = 'celsius') {
+  const converted = convertTemperature(value, unit);
+  if (!isFiniteNumber(converted)) return 'Temperature unavailable';
+
+  const rounded = roundToOneDecimal(converted);
+  const unitName = unit === 'fahrenheit' ? 'Fahrenheit' : 'Celsius';
+  return `${rounded} degrees ${unitName}`;
+}
+
 // Keep network and response errors readable for the UI.
 async function requestJson(url, serviceName) {
   const controller = new AbortController();
