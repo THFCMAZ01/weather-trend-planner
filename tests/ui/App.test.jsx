@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../src/App.jsx';
 
@@ -168,8 +168,10 @@ it('allows a new search while loading and ignores the older search result', asyn
     name: 'Lusaka, Lusaka Province, Zambia',
   })).toBeTruthy();
 
-  resolveFirstSearch(jsonResponse({ results: ndolaMatches }));
-  await waitFor(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(async () => {
+    resolveFirstSearch(jsonResponse({ results: ndolaMatches }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
   expect(screen.getByRole('heading', {
     name: 'Lusaka, Lusaka Province, Zambia',
