@@ -1,6 +1,11 @@
 // WeatherCard.jsx
 // Displays current conditions and a few useful live weather measurements.
 
+import {
+  convertTemperature,
+  formatTemperatureForAccessibility,
+} from '../services/weatherService';
+
 const CONDITION_ICONS = {
   Clear: '☀️',
   'Partly Cloudy': '⛅',
@@ -31,6 +36,7 @@ export default function WeatherCard({
   temperatureUnit = 'celsius',
 }) {
   const icon = CONDITION_ICONS[condition] ?? '🌡️';
+  const displayedTemp = convertTemperature(temp, temperatureUnit);
 
   return (
     <section className="weather-card" aria-label="Current weather">
@@ -41,8 +47,11 @@ export default function WeatherCard({
       </div>
 
       <div className="weather-card__body">
-        <span className="weather-card__temp" aria-label={`${temp} degrees ${temperatureUnit === 'fahrenheit' ? 'Fahrenheit' : 'Celsius'}`}>
-          {displayValue(temperatureUnit === 'fahrenheit' ? (temp * 9) / 5 + 32 : temp)}°{temperatureUnit === 'fahrenheit' ? 'F' : 'C'}
+        <span
+          className="weather-card__temp"
+          aria-label={formatTemperatureForAccessibility(temp, temperatureUnit)}
+        >
+          {displayValue(displayedTemp)}°{temperatureUnit === 'fahrenheit' ? 'F' : 'C'}
         </span>
         <span className="weather-card__condition">{condition}</span>
       </div>
