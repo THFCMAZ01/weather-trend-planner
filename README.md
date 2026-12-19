@@ -42,6 +42,7 @@ These are planning preferences, not severe-weather alerts, medical advice, or gu
 - Open-Meteo Geocoding and Forecast APIs
 - Node.js built-in test runner (`node:test`) for weather-service tests
 - Vitest, React Testing Library, user-event, and jsdom for React UI interaction tests
+- Playwright for browser-based end-to-end testing
 - ESLint
 
 ## Getting started
@@ -81,6 +82,7 @@ npm run build
 - `npm test` runs the weather-service unit tests with Node's built-in test runner, followed by the React UI interaction tests with Vitest.
 - `npm run test:ui` runs only the UI interaction tests once.
 - `npm run test:ui:watch` starts Vitest in watch mode while developing tests.
+- `npm run test:e2e` launches the app in a local Vite server and runs the Playwright browser tests. The first local run may require `npx playwright install chromium`.
 - `npm run build` creates the production build in `dist/`.
 
 The UI tests use jsdom to exercise user interactions and application state. They do not replace testing the rendered layout in a real browser or on physical devices.
