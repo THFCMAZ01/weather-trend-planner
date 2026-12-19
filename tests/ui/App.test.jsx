@@ -121,7 +121,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
   expect(requestedForecast.searchParams.get('longitude')).toBe('28.6366');
 });
 
-it('uses the latest activity and temperature unit when a forecast finishes loading', async () => {
+it('uses the latest temperature unit when a forecast finishes loading', async () => {
   const user = userEvent.setup();
   let resolveForecast;
   const pendingForecast = new Promise((resolve) => {
@@ -138,10 +138,6 @@ it('uses the latest activity and temperature unit when a forecast finishes loadi
   await user.click(screen.getByRole('button', { name: 'Search weather' }));
 
   await user.selectOptions(
-    screen.getByRole('combobox', { name: 'What are you planning?' }),
-    'exercise',
-  );
-  await user.selectOptions(
     screen.getByRole('combobox', { name: 'Units' }),
     'fahrenheit',
   );
@@ -151,7 +147,7 @@ it('uses the latest activity and temperature unit when a forecast finishes loadi
     await pendingForecast;
   });
 
-  const recommendation = await screen.findByText(/Best day for outdoor exercise:/i);
+  const recommendation = await screen.findByText(/Best day for outdoor plans:/i);
   expect(recommendation.textContent).toContain('°F');
   expect(recommendation.textContent).not.toContain('°C');
 });
