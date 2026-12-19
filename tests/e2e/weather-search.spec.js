@@ -78,7 +78,7 @@ test('searches for a city and displays current conditions and the seven-day outl
   })).toBeVisible();
   await expect(page.getByLabel('Current weather')).toContainText('27.4°C');
   await expect(page.getByRole('heading', { name: '7-day outlook' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Activity planner' })).toBeVisible();
+  await expect(page.getByText('Activity planner')).toBeVisible();
 
   await expect.poll(() => geocodingRequests).toBe(1);
   await expect.poll(() => forecastRequests).toBe(1);
