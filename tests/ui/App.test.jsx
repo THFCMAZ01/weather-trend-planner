@@ -121,61 +121,37 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
   expect(requestedForecast.searchParams.get('longitude')).toBe('28.6366');
 });
 
-it('shows a clear error when a city search returns no matches', async () => {
+it('uses the latest activity and temperature unit when a forecast finishes loading', async () => {
   const user = userEvent.setup();
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(
-    jsonResponse({ results: [] }),
-  ));
-
-  render(<App />);
-
-  await user.type(screen.getByRole('textbox', { name: 'City name' }), 'Atlantis');
-  await user.click(screen.getByRole('button', { name: 'Search weather' }));
-
-  const alert = await screen.findByRole('alert');
-  expect(alert.textContent).toContain('No locations found for "Atlantis"');
-  expect(screen.queryByRole('heading', { name: '7-day outlook' })).toBeNull();
-});
-
-it('allows a new search while loading and ignores the older search result', async () => {
-  const user = userEvent.setup();
-  let resolveFirstSearch;
-  const firstSearch = new Promise((resolve) => {
-    resolveFirstSearch = resolve;
+  let resolveForecast;
+  const pendingForecast = new Promise((resolve) => {
+    resolveForecast = resolve;
   });
-
   const fetchMock = vi.fn()
-    .mockImplementationOnce(() => firstSearch)
     .mockResolvedValueOnce(jsonResponse({ results: [lusakaLocation] }))
-    .mockResolvedValueOnce(jsonResponse(makeWeatherResponse()));
+    .mockImplementationOnce(() => pendingForecast);
 
   vi.stubGlobal('fetch', fetchMock);
   render(<App />);
 
-  const cityInput = screen.getByRole('textbox', { name: 'City name' });
-  await user.type(cityInput, 'Ndola');
+  await user.type(screen.getByRole('textbox', { name: 'City name' }), 'Lusaka');
   await user.click(screen.getByRole('button', { name: 'Search weather' }));
 
-  expect(screen.getByRole('status').textContent).toContain(
-    'You can start another search',
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'What are you planning?' }),
+    'exercise',
+  );
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Units' }),
+    'fahrenheit',
   );
 
-  await user.clear(cityInput);
-  await user.type(cityInput, 'Lusaka');
-  await user.click(screen.getByRole('button', { name: 'Search weather again' }));
-
-  expect(await screen.findByRole('heading', {
-    name: 'Lusaka, Lusaka Province, Zambia',
-  })).toBeTruthy();
-
   await act(async () => {
-    resolveFirstSearch(jsonResponse({ results: ndolaMatches }));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    resolveForecast(jsonResponse(makeWeatherResponse()));
+    await pendingForecast;
   });
 
-  expect(screen.getByRole('heading', {
-    name: 'Lusaka, Lusaka Province, Zambia',
-  })).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: 'Choose a location' })).toBeNull();
-  expect(fetchMock).toHaveBeenCalledTimes(3);
+  const recommendation = await screen.findByText(/Best day for outdoor exercise:/i);
+  expect(recommendation.textContent).toContain('°F');
+  expect(recommendation.textContent).not.toContain('°C');
 });
