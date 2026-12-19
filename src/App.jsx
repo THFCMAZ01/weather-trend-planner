@@ -17,6 +17,8 @@ import {
 
 export default function App() {
   const requestIdRef = useRef(0);
+  const activityRef = useRef('general');
+  const temperatureUnitRef = useRef('celsius');
   const [weatherData, setWeatherData] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [insight, setInsight] = useState(null);
@@ -35,7 +37,11 @@ export default function App() {
     const days = processForecast(rawForecast);
     setWeatherData(current);
     setForecast(days);
-    setInsight(generateActivityInsight(days, activity, temperatureUnit));
+    setInsight(generateActivityInsight(
+      days,
+      activityRef.current,
+      temperatureUnitRef.current,
+    ));
     setLocationChoices([]);
   }
 
@@ -91,15 +97,17 @@ export default function App() {
   }
 
   function handleActivityChange(nextActivity) {
+    activityRef.current = nextActivity;
     setActivity(nextActivity);
-    setInsight(generateActivityInsight(forecast, nextActivity, temperatureUnit));
+    setInsight(generateActivityInsight(forecast, nextActivity, temperatureUnitRef.current));
   }
 
   function handleTemperatureUnitChange(event) {
     const nextUnit = event.target.value;
+    temperatureUnitRef.current = nextUnit;
     setTemperatureUnit(nextUnit);
     if (forecast.length > 0) {
-      setInsight(generateActivityInsight(forecast, activity, nextUnit));
+      setInsight(generateActivityInsight(forecast, activityRef.current, nextUnit));
     }
   }
 
