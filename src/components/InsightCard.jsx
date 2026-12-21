@@ -22,7 +22,7 @@ export default function InsightCard({ insight, activity, onActivityChange }) {
 
       <div className="insight-card__title-row">
         <div>
-          <p className="insight-card__kicker">Weather intelligence</p>
+          <p className="insight-card__kicker">Activity planner</p>
           <h3 id="activity-planner-title">Make the most of it.</h3>
         </div>
         <span className="insight-card__symbol" aria-hidden="true">{isPositive ? '↗' : '✳'}</span>
