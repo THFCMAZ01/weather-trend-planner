@@ -36,9 +36,7 @@ export default function WeatherCard({
   const displayedTemp = convertTemperature(temp, temperatureUnit);
   const unitLabel = temperatureUnit === 'fahrenheit' ? 'F' : 'C';
   const tone = getConditionTone(condition);
-  const convertedFeelsLike = temperatureUnit === 'fahrenheit'
-    ? (feelsLike * 9) / 5 + 32
-    : feelsLike;
+  const convertedFeelsLike = convertTemperature(feelsLike, temperatureUnit);
 
   return (
     <section className={`weather-hero weather-hero--${tone}`} aria-label="Current weather">
