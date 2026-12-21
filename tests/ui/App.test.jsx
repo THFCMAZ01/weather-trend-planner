@@ -151,3 +151,53 @@ it('uses the latest temperature unit when a forecast finishes loading', async ()
   expect(recommendation.textContent).toContain('°F');
   expect(recommendation.textContent).not.toContain('°C');
 });
+
+
+it('keeps the last successful forecast visible while a new search runs and when it fails', async () => {
+  const user = userEvent.setup();
+  let resolveSecondSearch;
+  const pendingSearch = new Promise((resolve) => {
+    resolveSecondSearch = resolve;
+  });
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(jsonResponse({ results: [lusakaLocation] }))
+    .mockResolvedValueOnce(jsonResponse(makeWeatherResponse()))
+    .mockImplementationOnce(() => pendingSearch);
+
+  vi.stubGlobal('fetch', fetchMock);
+  render(<App />);
+
+  const cityInput = screen.getByRole('textbox', { name: 'City name' });
+  await user.type(cityInput, 'Lusaka');
+  await user.click(screen.getByRole('button', { name: 'Search weather' }));
+
+  expect(await screen.findByRole('heading', {
+    name: 'Lusaka, Lusaka Province, Zambia',
+  })).toBeTruthy();
+  expect(screen.getByText('27.4°C')).toBeTruthy();
+
+  await user.clear(cityInput);
+  await user.type(cityInput, 'Ndola');
+  await user.click(screen.getByRole('button', { name: 'Search weather' }));
+
+  expect(screen.getByText(
+    'Updating forecast… Your last successful forecast remains visible.',
+  )).toBeTruthy();
+  expect(screen.getByRole('heading', {
+    name: 'Lusaka, Lusaka Province, Zambia',
+  })).toBeTruthy();
+  expect(screen.getByText('27.4°C')).toBeTruthy();
+
+  await act(async () => {
+    resolveSecondSearch(jsonResponse({ results: [] }));
+    await pendingSearch;
+  });
+
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('No locations found for "Ndola"');
+  expect(screen.getByRole('heading', {
+    name: 'Lusaka, Lusaka Province, Zambia',
+  })).toBeTruthy();
+  expect(screen.getByText('27.4°C')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: '7-day outlook' })).toBeTruthy();
+});
