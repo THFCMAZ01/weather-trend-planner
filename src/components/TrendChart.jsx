@@ -4,10 +4,8 @@ import {
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   Tooltip,
   Filler,
-  Legend,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 
@@ -16,45 +14,53 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   Tooltip,
-  Filler,
-  Legend
+  Filler
 );
 
 export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
-  const labels = days.map((d) =>
-    new Date(`${d.date}T12:00:00`).toLocaleDateString('en-US', {
+  const labels = days.map((day) =>
+    new Date(`${day.date}T12:00:00`).toLocaleDateString('en-US', {
       weekday: 'short',
-      month: 'short',
       day: 'numeric',
     })
   );
 
-  const temps = days.map((d) => (temperatureUnit === 'fahrenheit' ? (d.temp * 9) / 5 + 32 : d.temp));
+  const temps = days.map((day) => (
+    temperatureUnit === 'fahrenheit' ? (day.temp * 9) / 5 + 32 : day.temp
+  ));
 
-  // Compute clean Y-axis min/max to avoid floating point tick values
-  const minTemp = Math.floor(Math.min(...temps)) - 1;
-  const maxTemp = Math.ceil(Math.max(...temps)) + 1;
+  const finiteTemps = temps.filter(Number.isFinite);
+  const minTemp = Math.floor(Math.min(...finiteTemps)) - 1;
+  const maxTemp = Math.ceil(Math.max(...finiteTemps)) + 1;
 
   const data = {
     labels,
     datasets: [
       {
-        label: `Temperature (°${temperatureUnit === 'fahrenheit' ? 'F' : 'C'})`,
+        label: `Daily mean (°${temperatureUnit === 'fahrenheit' ? 'F' : 'C'})`,
         data: temps,
         fill: true,
-        backgroundColor: 'rgba(56, 189, 248, 0.07)',
-        borderColor: '#38bdf8',
-        borderWidth: 2.5,
-        pointBackgroundColor: '#38bdf8',
-        pointBorderColor: '#070e1f',
+        backgroundColor: (context) => {
+          const chart = context.chart;
+          const { ctx, chartArea } = chart;
+          if (!chartArea) return 'rgba(76, 157, 219, 0.12)';
+          const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          gradient.addColorStop(0, 'rgba(76, 157, 219, 0.23)');
+          gradient.addColorStop(1, 'rgba(76, 157, 219, 0.015)');
+          return gradient;
+        },
+        borderColor: '#348BCB',
+        borderWidth: 3,
+        pointBackgroundColor: '#FFFFFF',
+        pointBorderColor: '#348BCB',
         pointBorderWidth: 2.5,
-        pointRadius: 5,
-        pointHoverRadius: 8,
-        pointHoverBackgroundColor: '#38bdf8',
-        pointHoverBorderColor: '#ffffff',
-        tension: 0.4,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointHoverBackgroundColor: '#F1B86C',
+        pointHoverBorderColor: '#FFFFFF',
+        pointHoverBorderWidth: 2,
+        tension: 0.38,
       },
     ],
   };
@@ -62,65 +68,63 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
   const options = {
     responsive: true,
     maintainAspectRatio: false,
-    layout: {
-      padding: { left: 8, right: 8, top: 8, bottom: 4 },
-    },
+    layout: { padding: { left: 4, right: 12, top: 10, bottom: 2 } },
+    interaction: { intersect: false, mode: 'index' },
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#0d1b33',
-        borderColor: 'rgba(56, 189, 248, 0.3)',
+        backgroundColor: '#173A5A',
+        borderColor: 'rgba(255,255,255,.16)',
         borderWidth: 1,
-        titleColor: '#38bdf8',
-        bodyColor: '#e8f4fd',
+        titleColor: '#CBE9FF',
+        bodyColor: '#FFFFFF',
         padding: 12,
         displayColors: false,
         callbacks: {
-          title: (items) => items[0].label,
-          label: (ctx) => ` ${ctx.parsed.y.toFixed(1)}°${temperatureUnit === 'fahrenheit' ? 'F' : 'C'}`,
+          label: (context) => ` ${context.parsed.y.toFixed(1)}°${temperatureUnit === 'fahrenheit' ? 'F' : 'C'}`,
         },
       },
     },
     scales: {
       x: {
-        grid: {
-          color: 'rgba(56, 189, 248, 0.06)',
-        },
+        border: { display: false },
+        grid: { display: false },
         ticks: {
-          color: '#5a7a96',
-          font: { family: 'Manrope', size: 11 },
-          maxRotation: 30,
-          minRotation: 0,
-          // autoSkip prevents label cramming on small screens
+          color: '#7890A6',
+          font: { family: 'Manrope', size: 11, weight: '600' },
+          maxRotation: 0,
           autoSkip: true,
-          maxTicksLimit: 5,
+          maxTicksLimit: 7,
         },
       },
       y: {
-        // Force integer-based min/max so Chart.js picks clean tick steps
         min: minTemp,
         max: maxTemp,
-        grid: {
-          color: 'rgba(56, 189, 248, 0.06)',
-        },
+        border: { display: false },
+        grid: { color: 'rgba(61, 105, 143, 0.11)', drawTicks: false },
         ticks: {
-          color: '#5a7a96',
-          font: { family: 'DM Mono', size: 11 },
-          // stepSize forces whole-number ticks — kills the .40000000002 bug
+          color: '#7890A6',
+          font: { family: 'DM Mono', size: 10 },
+          padding: 10,
           stepSize: 1,
-          // Round whatever Chart.js passes just to be double-safe
-          callback: (val) => `${Math.round(val)}°`,
+          callback: (value) => `${Math.round(value)}°`,
         },
       },
     },
   };
 
   return (
-    <div className="chart-section">
-      <h3 className="section-title">Temperature Trend</h3>
+    <section className="chart-section" aria-labelledby="trend-title">
+      <div className="section-heading chart-section__heading">
+        <div>
+          <span className="section-heading__index">04 / TEMPERATURE PATTERN</span>
+          <h3 id="trend-title">Follow the curve</h3>
+        </div>
+        <span className="chart-section__unit">DAILY MEAN · °{temperatureUnit === 'fahrenheit' ? 'F' : 'C'}</span>
+      </div>
       <div className="chart-wrapper">
         <Line data={data} options={options} aria-label="Temperature trend chart" />
       </div>
-    </div>
+    </section>
   );
 }
