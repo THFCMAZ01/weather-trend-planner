@@ -1,22 +1,10 @@
 // ForecastList.jsx
-// A compact seven-day overview using the daily values returned by Open-Meteo.
+// Seven-day outlook presented as a continuous forecast rail.
 
-const CONDITION_ICONS = {
-  Clear: '☀️',
-  'Partly Cloudy': '⛅',
-  Overcast: '☁️',
-  Foggy: '🌫️',
-  Drizzle: '🌦️',
-  'Freezing Drizzle': '🌨️',
-  Rain: '🌧️',
-  'Freezing Rain': '🌨️',
-  Snow: '❄️',
-  'Rain Showers': '🌧️',
-  'Snow Showers': '🌨️',
-  Thunderstorm: '⛈️',
-};
+import { WeatherGlyph } from './WeatherVisual';
 
-function formatDay(dateString) {
+function formatDay(dateString, index) {
+  if (index === 0) return 'Today';
   if (typeof dateString !== 'string') return 'Forecast';
 
   const date = new Date(`${dateString}T12:00:00`);
@@ -24,7 +12,6 @@ function formatDay(dateString) {
 
   return date.toLocaleDateString('en-US', {
     weekday: 'short',
-    month: 'short',
     day: 'numeric',
   });
 }
@@ -40,41 +27,43 @@ export default function ForecastList({ days, temperatureUnit = 'celsius' }) {
 
   return (
     <section className="forecast-section" aria-labelledby="forecast-title">
-      <div className="forecast-section__heading">
-        <h3 className="section-title" id="forecast-title">7-day outlook</h3>
-        <p>Daily temperatures and precipitation chances</p>
+      <div className="section-heading forecast-section__heading">
+        <div>
+          <span className="section-heading__index">02 / THE WEEK AHEAD</span>
+          <h3 id="forecast-title">7-day outlook</h3>
+        </div>
+        <p>Small shifts in the sky. A clearer view of your week.</p>
       </div>
 
-      <div className="forecast-grid">
-        {days.map((day) => {
-          const icon = CONDITION_ICONS[day.condition] ?? '🌡️';
+      <div className="forecast-rail">
+        {days.map((day, index) => {
           const rainDescription = Number.isFinite(day.rainProb)
             ? `${day.rainProb}%`
-            : 'Unavailable';
+            : '—';
 
           return (
-            <article className="forecast-day" key={day.date}>
-              <h4 className="forecast-day__date">{formatDay(day.date)}</h4>
-              <span className="forecast-day__icon" aria-hidden="true">{icon}</span>
+            <article className={`forecast-day${index === 0 ? ' forecast-day--today' : ''}`} key={day.date}>
+              <div className="forecast-day__top">
+                <h4 className="forecast-day__date">{formatDay(day.date, index)}</h4>
+                {index === 0 && <span className="forecast-day__today">NOW</span>}
+              </div>
+              <WeatherGlyph condition={day.condition} />
               <p className="forecast-day__condition">{day.condition}</p>
-
               <div className="forecast-day__temperatures" aria-label="Daily temperature range">
                 <strong>{displayTemperature(day.tempMax, temperatureUnit)}</strong>
                 <span>{displayTemperature(day.tempMin, temperatureUnit)}</span>
               </div>
-
-              <div className="forecast-day__rain">
-                <span aria-hidden="true">☂</span>
-                <span>Rain: {rainDescription}</span>
+              <div className="forecast-day__details">
+                <span><i className="forecast-day__rain-mark" /> {rainDescription}</span>
+                <span>{Number.isFinite(day.windSpeedMax) ? `${Math.round(day.windSpeedMax)} km/h` : 'Wind —'}</span>
               </div>
-              <p className="forecast-day__wind">
-                Wind: {Number.isFinite(day.windSpeedMax)
-                  ? `${Math.round(day.windSpeedMax)} km/h`
-                  : '—'}
-              </p>
             </article>
           );
         })}
+      </div>
+      <div className="forecast-legend">
+        <span><b className="legend-dot legend-dot--rain" /> Rain probability</span>
+        <span><b className="legend-dot legend-dot--wind" /> Maximum wind speed</span>
       </div>
     </section>
   );
