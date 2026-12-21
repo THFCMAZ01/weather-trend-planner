@@ -50,9 +50,6 @@ export default function App() {
 
     setLoading(true);
     setError('');
-    setWeatherData(null);
-    setForecast([]);
-    setInsight(null);
     setLocationChoices([]);
 
     try {
@@ -111,7 +108,7 @@ export default function App() {
     }
   }
 
-  const showResults = weatherData && !loading;
+  const showResults = Boolean(weatherData);
   const showEmpty = !weatherData
     && locationChoices.length === 0
     && !loading
@@ -153,7 +150,9 @@ export default function App() {
             <div className="loading-dots" aria-hidden="true">
               <span /><span /><span />
             </div>
-            <p>Finding location and fetching weather data…</p>
+            <p>{weatherData
+              ? 'Updating forecast… Your last successful forecast remains visible.'
+              : 'Finding location and fetching weather data…'}</p>
           </div>
         )}
 
