@@ -5,7 +5,8 @@ import {
   convertTemperature,
   formatTemperatureForAccessibility,
 } from '../services/weatherService';
-import { WeatherScene, getConditionTone } from './WeatherVisual';
+import { WeatherScene } from './WeatherVisual';
+import { getConditionTone } from '../services/weatherConditions';
 
 function displayValue(value, suffix = '') {
   return Number.isFinite(value) ? `${Math.round(value * 10) / 10}${suffix}` : '—';
