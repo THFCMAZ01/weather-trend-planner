@@ -13,7 +13,7 @@ function displayValue(value, suffix = '') {
 
 function formatObservation(value) {
   if (typeof value !== 'string') return 'Observation time unavailable';
-  const match = value.match(/T(\\d{2}):(\\d{2})/);
+  const match = value.match(/T(\d{2}):(\d{2})/);
   if (!match) return 'Observation time unavailable';
   const hour = Number(match[1]);
   const minute = match[2];
