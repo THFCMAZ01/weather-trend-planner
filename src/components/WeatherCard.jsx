@@ -1,12 +1,12 @@
 // WeatherCard.jsx
-// Editorial hero for current conditions, paired with a condition-aware SVG scene.
+// A clear, data-first reading of current conditions.
 
 import {
   convertTemperature,
   formatTemperatureForAccessibility,
 } from '../services/weatherService';
-import { WeatherScene } from './WeatherVisual';
 import { getConditionTone } from '../services/weatherConditions';
+import AtmosphereMark from './AtmosphereMark';
 
 function displayValue(value, suffix = '') {
   return Number.isFinite(value) ? `${Math.round(value * 10) / 10}${suffix}` : '—';
@@ -14,8 +14,9 @@ function displayValue(value, suffix = '') {
 
 function formatObservation(value) {
   if (typeof value !== 'string') return 'Observation time unavailable';
-  const match = value.match(/T(\d{2}):(\d{2})/);
+  const match = value.match(/T(\\d{2}):(\\d{2})/);
   if (!match) return 'Observation time unavailable';
+
   const hour = Number(match[1]);
   const minute = match[2];
   const period = hour >= 12 ? 'PM' : 'AM';
@@ -34,24 +35,19 @@ export default function WeatherCard({
   temperatureUnit = 'celsius',
 }) {
   const displayedTemp = convertTemperature(temp, temperatureUnit);
+  const displayedFeelsLike = convertTemperature(feelsLike, temperatureUnit);
   const unitLabel = temperatureUnit === 'fahrenheit' ? 'F' : 'C';
   const tone = getConditionTone(condition);
-  const convertedFeelsLike = convertTemperature(feelsLike, temperatureUnit);
 
   return (
     <section className={`weather-hero weather-hero--${tone}`} aria-label="Current weather">
       <div className="weather-hero__copy">
         <div className="weather-hero__overline">
-          <span className="eyebrow"><i /> Live conditions</span>
-          <span className="eyebrow-index">01 / RIGHT NOW</span>
+          <span className="section-kicker">Current conditions</span>
+          <span className="weather-hero__observed">{formatObservation(observedAt)}</span>
         </div>
 
-        <div className="weather-hero__location">
-          <span className="weather-hero__pin" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M19 10C19 15 12 21 12 21S5 15 5 10a7 7 0 1 1 14 0Z" stroke="currentColor" strokeWidth="1.7"/><circle cx="12" cy="10" r="2.3" stroke="currentColor" strokeWidth="1.7"/></svg>
-          </span>
-          <h2 className="weather-hero__city">{city}</h2>
-        </div>
+        <h2 className="weather-hero__city">{city}</h2>
 
         <div className="weather-hero__reading">
           <span
@@ -60,21 +56,13 @@ export default function WeatherCard({
           >
             {displayValue(displayedTemp)}°{unitLabel}
           </span>
-          <div className="weather-hero__condition-block">
-            <span className="weather-hero__condition">{condition}</span>
-          </div>
+          <span className="weather-hero__condition">{condition}</span>
         </div>
-
-        <p className="weather-hero__summary">
-          {Number.isFinite(convertedFeelsLike)
-            ? `Feels like ${displayValue(convertedFeelsLike)}°${unitLabel} outside.`
-            : 'Current conditions for your location.'}
-        </p>
 
         <div className="weather-metrics" aria-label="Additional weather details">
           <div className="weather-metric">
             <span className="weather-metric__label">Feels like</span>
-            <strong>{displayValue(convertedFeelsLike, `°${unitLabel}`)}</strong>
+            <strong>{displayValue(displayedFeelsLike, `°${unitLabel}`)}</strong>
           </div>
           <div className="weather-metric">
             <span className="weather-metric__label">Humidity</span>
@@ -85,13 +73,10 @@ export default function WeatherCard({
             <strong>{displayValue(windSpeed, ' km/h')}</strong>
           </div>
         </div>
-
-        <p className="weather-hero__observed">{formatObservation(observedAt)}</p>
       </div>
 
       <div className="weather-hero__art">
-        <WeatherScene condition={condition} large />
-        <span className="weather-hero__art-caption">THE SKY, RIGHT NOW <b>↗</b></span>
+        <AtmosphereMark condition={condition} />
       </div>
     </section>
   );

@@ -1,17 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="sky" x1="9" y1="7" x2="55" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EAF7FF"/>
-      <stop offset="1" stop-color="#A9D4F1"/>
-    </linearGradient>
-    <linearGradient id="blue" x1="15" y1="17" x2="49" y2="50" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#65B1E2"/>
-      <stop offset="1" stop-color="#2879B5"/>
-    </linearGradient>
-  </defs>
-  <rect x="3" y="3" width="58" height="58" rx="19" fill="url(#sky)"/>
-  <circle cx="43" cy="20" r="8" fill="#F1BD75"/>
-  <path d="M12 39C19 29 27 24 36 23C43 22 49 26 53 32" stroke="url(#blue)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M12 47C23 40 34 39 51 42" stroke="url(#blue)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M12 54H32" stroke="#2879B5" stroke-width="2" stroke-linecap="round" opacity=".48"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="3" fill="#350A7F"/>
+  <path d="M12 19H52M32 19V47" stroke="#D7F0F1" stroke-width="2.4" stroke-linecap="square"/>
+  <path d="M17 29H47" stroke="#9BD8DA" stroke-width="2" stroke-linecap="square"/>
+  <path d="M17 40H26" stroke="#9BD8DA" stroke-width="2" stroke-linecap="square"/>
+  <path d="M38 40H47" stroke="#9BD8DA" stroke-width="2" stroke-linecap="square"/>
 </svg>

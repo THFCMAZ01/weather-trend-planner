@@ -69,8 +69,8 @@ test('searches for a city and displays current conditions and the seven-day outl
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Weather Trend' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Make room for the outside.' })).toBeVisible();
-  await expect(page.locator('.weather-scene--clear')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The weather is part of the plan.' })).toBeVisible();
+  await expect(page.locator('.prism-composition--clear')).toBeVisible();
 
   await page.getByRole('textbox', { name: 'City name' }).fill('Ndola');
   await page.getByRole('button', { name: 'Search weather' }).click();
@@ -81,14 +81,32 @@ test('searches for a city and displays current conditions and the seven-day outl
   await expect(page.getByLabel('Current weather')).toContainText('27.4°C');
   await expect(page.getByRole('heading', { name: '7-day outlook' })).toBeVisible();
   await expect(page.getByText('Activity planner')).toBeVisible();
-  await expect(page.locator('.weather-scene--partly')).toBeVisible();
+  await expect(page.locator('.prism-composition--partly')).toBeVisible();
 
   // Check that the redesigned dashboard remains inside a narrow mobile viewport.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByLabel('Current weather')).toBeVisible();
   await expect(page.getByRole('heading', { name: '7-day outlook' })).toBeVisible();
-  const mobileScrollWidth = await page.locator('body').evaluate((element) => element.scrollWidth);
-  expect(mobileScrollWidth).toBeLessThanOrEqual(390);
+  await page.evaluate(() => new Promise((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+  }));
+  const mobileLayout = await page.evaluate(() => {
+    // Reading layout dimensions after a frame ensures viewport changes have been applied.
+    void document.documentElement.offsetWidth;
+    const rail = document.querySelector('.forecast-rail');
+    return {
+      viewportWidth: window.innerWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      forecastViewportWidth: rail.clientWidth,
+      forecastContentWidth: rail.scrollWidth,
+    };
+  });
+
+  expect(mobileLayout.bodyScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.documentScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.forecastViewportWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.forecastContentWidth).toBeGreaterThan(mobileLayout.forecastViewportWidth);
 
   await expect.poll(() => geocodingRequests).toBe(1);
   await expect.poll(() => forecastRequests).toBe(1);
