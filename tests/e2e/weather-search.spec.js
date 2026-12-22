@@ -125,7 +125,8 @@ test('searches for a city and displays current conditions and the seven-day outl
   });
 
   expect(mobileLayout.bodyScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
-  expect(mobileLayout.documentScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.documentScrollWidth, JSON.stringify(mobileLayout.overflowing, null, 2))
+    .toBeLessThanOrEqual(mobileLayout.viewportWidth);
   expect(mobileLayout.forecastViewportWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
   expect(mobileLayout.forecastContentWidth).toBeGreaterThan(mobileLayout.forecastViewportWidth);
 
