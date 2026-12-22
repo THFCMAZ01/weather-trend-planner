@@ -87,31 +87,26 @@ test('searches for a city and displays current conditions and the seven-day outl
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByLabel('Current weather')).toBeVisible();
   await expect(page.getByRole('heading', { name: '7-day outlook' })).toBeVisible();
-  const mobileDiagnostics = await page.evaluate(() => {
-    const viewportWidth = window.innerWidth;
-    return [...document.querySelectorAll('body *')]
-      .map((element) => {
-        const rect = element.getBoundingClientRect();
-        const style = window.getComputedStyle(element);
-        return {
-          tag: element.tagName.toLowerCase(),
-          className: typeof element.className === 'string' ? element.className : '',
-          id: element.id,
-          left: Math.round(rect.left),
-          right: Math.round(rect.right),
-          width: Math.round(rect.width),
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-          overflowX: style.overflowX,
-        };
-      })
-      .filter((item) => item.right > viewportWidth + 1 && item.width > 0)
-      .sort((a, b) => b.right - a.right)
-      .slice(0, 18);
+  await page.evaluate(() => new Promise((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+  }));
+  const mobileLayout = await page.evaluate(() => {
+    // Reading layout dimensions after a frame ensures viewport changes have been applied.
+    void document.documentElement.offsetWidth;
+    const rail = document.querySelector('.forecast-rail');
+    return {
+      viewportWidth: window.innerWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      forecastViewportWidth: rail.clientWidth,
+      forecastContentWidth: rail.scrollWidth,
+    };
   });
-  console.log('MOBILE_OVERFLOW_DIAGNOSTIC', JSON.stringify(mobileDiagnostics));
-  const mobileScrollWidth = await page.locator('body').evaluate((element) => element.scrollWidth);
-  expect(mobileScrollWidth).toBeLessThanOrEqual(390);
+
+  expect(mobileLayout.bodyScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.documentScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.forecastViewportWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.forecastContentWidth).toBeGreaterThan(mobileLayout.forecastViewportWidth);
 
   await expect.poll(() => geocodingRequests).toBe(1);
   await expect.poll(() => forecastRequests).toBe(1);
