@@ -30,7 +30,7 @@ export default function ForecastList({ days, temperatureUnit = 'celsius' }) {
       <div className="section-heading forecast-section__heading">
         <div>
           <span className="section-kicker">The week ahead</span>
-          <h3 id="forecast-title">Seven day outlook</h3>
+          <h3 id="forecast-title">7-day outlook</h3>
         </div>
         <p>Daily highs, lows and the chance of rain.</p>
       </div>
