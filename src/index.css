@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&display=swap');
-
 :root {
   font-family: 'DM Sans', sans-serif;
   color: #350a7f;
@@ -542,15 +540,6 @@ a:focus-visible {
   white-space: nowrap;
 }
 
-.weather-hero__temperature sup {
-  margin-left: 3px;
-  color: var(--purple);
-  font-size: .34em;
-  font-weight: 500;
-  letter-spacing: -.03em;
-  vertical-align: top;
-  line-height: 1.8;
-}
 
 .weather-hero__condition {
   padding: 0 0 6px;
