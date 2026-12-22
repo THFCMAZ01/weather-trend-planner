@@ -94,12 +94,33 @@ test('searches for a city and displays current conditions and the seven-day outl
     // Reading layout dimensions after a frame ensures viewport changes have been applied.
     void document.documentElement.offsetWidth;
     const rail = document.querySelector('.forecast-rail');
+    const overflowing = [...document.querySelectorAll('body *')]
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: typeof element.className === 'string' ? element.className : '',
+          id: element.id,
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+          scrollWidth: element.scrollWidth,
+          overflowX: style.overflowX,
+          position: style.position,
+          transform: style.transform,
+        };
+      })
+      .filter((item) => item.right > window.innerWidth + 1 && item.width > 0)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 25);
     return {
       viewportWidth: window.innerWidth,
       bodyScrollWidth: document.body.scrollWidth,
       documentScrollWidth: document.documentElement.scrollWidth,
       forecastViewportWidth: rail.clientWidth,
       forecastContentWidth: rail.scrollWidth,
+      overflowing,
     };
   });
 
