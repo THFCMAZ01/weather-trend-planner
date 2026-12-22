@@ -7,7 +7,7 @@ import WeatherCard from './components/WeatherCard';
 import TrendChart from './components/TrendChart';
 import ForecastList from './components/ForecastList';
 import InsightCard from './components/InsightCard';
-import { WeatherScene } from './components/WeatherVisual';
+import AtmosphereMark from './components/AtmosphereMark';
 import {
   searchLocations,
   fetchWeatherForLocation,
@@ -118,22 +118,15 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <a className="brand-lockup" href="#top" aria-label="Weather Trend home">
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 42 42" fill="none">
-              <circle cx="21" cy="21" r="18" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M10 25C14 19 18 16 23 15C27 14 31 16 33 19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <path d="M10 29C16 25 22 24 31 26" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="28.5" cy="12.5" r="3.5" fill="#EFB86E" />
-            </svg>
-          </span>
+          <span className="brand-mark" aria-hidden="true">WT</span>
           <span className="brand-copy">
-            <span className="brand-kicker">A CLEARER READ ON THE SKY</span>
+            <span className="brand-kicker">WEATHER / FORECAST / PLANNING</span>
             <h1>Weather <b>Trend</b></h1>
           </span>
         </a>
 
-        <div className="header-tools">
-          <span className="header-edition">FORECAST STUDIO <i>·</i> 01</span>
+        <div className="header-controls">
+          <SearchBar onSearch={handleSearch} loading={loading} />
           <div className="temperature-unit-control">
             <label htmlFor="temperature-unit">Units</label>
             <select
@@ -148,15 +141,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className="search-band" id="top">
-        <div className="search-band__caption">
-          <span>FIND YOUR FORECAST</span>
-          <p>Where are you headed?</p>
-        </div>
-        <SearchBar onSearch={handleSearch} loading={loading} />
-      </div>
-
-      <main className="app-main">
+      <main className="app-main" id="top">
         {error && (
           <div className="error-banner" role="alert">
             <span className="error-banner__mark">!</span>
@@ -169,7 +154,7 @@ export default function App() {
             <span className="loading-state__pulse" />
             <p>{weatherData
               ? 'Updating your forecast. Your last successful results are still here.'
-              : 'Reading the sky and finding your forecast…'}</p>
+              : 'Finding your location and forecast…'}</p>
           </div>
         )}
 
@@ -207,26 +192,17 @@ export default function App() {
         {showEmpty && (
           <section className="welcome-hero" aria-labelledby="welcome-title">
             <div className="welcome-hero__copy">
-              <span className="welcome-hero__eyebrow"><i /> THE WEATHER DESK / FIELD NOTES NO. 01</span>
-              <h2 id="welcome-title">Make room for <em>the outside.</em></h2>
+              <span className="section-kicker">A clearer view of the day</span>
+              <h2 id="welcome-title">The weather is part of <em>the plan.</em></h2>
               <p className="welcome-hero__description">
-                A clearer read on today and the days ahead. Find the weather, understand the pattern,
-                and choose your moment.
+                Search a city to see current conditions, the week ahead and a useful
+                recommendation for the activity you have in mind.
               </p>
               <div className="welcome-hero__rule" />
-              <div className="welcome-hero__foot">
-                <span>01 — CURRENT CONDITIONS</span>
-                <span>02 — SEVEN DAY OUTLOOK</span>
-                <span>03 — BETTER PLANS</span>
-              </div>
+              <p className="welcome-hero__hint">Start with a city search above.</p>
             </div>
             <div className="welcome-hero__visual">
-              <WeatherScene condition="Clear" large />
-              <div className="welcome-hero__visual-note">
-                <span>THE SKY IS ALWAYS IN MOTION</span>
-                <b>EST. ON THE EVERYDAY ↗</b>
-              </div>
-              <span className="welcome-hero__serial">WT / 001</span>
+              <AtmosphereMark condition="Clear" />
             </div>
           </section>
         )}
@@ -234,8 +210,8 @@ export default function App() {
 
       <footer className="app-footer">
         <span>Weather Trend</span>
-        <span>Forecast data by Open-Meteo</span>
-        <span>Made for better days outside · {new Date().getFullYear()}</span>
+        <span>Weather data by Open-Meteo</span>
+        <span>For better-informed plans · {new Date().getFullYear()}</span>
       </footer>
     </div>
   );
