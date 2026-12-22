@@ -1,5 +1,5 @@
 // SearchBar.jsx
-// Compact location search designed to sit alongside the Weather Trend masthead.
+// One direct city search control, with no secondary prompt or decorative action.
 
 import { useState } from 'react';
 
@@ -16,16 +16,19 @@ export default function SearchBar({ onSearch, loading }) {
   return (
     <form className="search-bar" onSubmit={handleSubmit} noValidate>
       <label className="search-bar__label" htmlFor="city-input">
-        Explore a location
+        Search city
       </label>
       <div className="search-row">
         <span className="search-row__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.7"/><path d="M16 16L21 21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.7" />
+            <path d="M16 16L21 21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
         </span>
         <input
           id="city-input"
           type="text"
-          placeholder="Try Lusaka, Ndola or Nairobi"
+          placeholder="Enter a city or town"
           value={city}
           onChange={(event) => setCity(event.target.value)}
           autoComplete="off"
@@ -38,8 +41,7 @@ export default function SearchBar({ onSearch, loading }) {
           disabled={!city.trim()}
           aria-label={loading ? 'Search weather again' : 'Search weather'}
         >
-          <span>{loading ? 'Search again' : 'Explore'}</span>
-          <span className="search-row__arrow" aria-hidden="true">↗</span>
+          {loading ? 'Search again' : 'Search'}
         </button>
       </div>
       {loading && (
