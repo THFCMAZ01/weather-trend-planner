@@ -54,7 +54,7 @@ export default function WeatherCard({
             className="weather-hero__temperature"
             aria-label={formatTemperatureForAccessibility(temp, temperatureUnit)}
           >
-            {displayValue(displayedTemp)}<sup>°{unitLabel}</sup>
+            {displayValue(displayedTemp)}°{unitLabel}
           </span>
           <span className="weather-hero__condition">{condition}</span>
         </div>
