@@ -4,7 +4,7 @@ export default function AtmosphereMark({ condition = 'Clear' }) {
   const tone = getConditionTone(condition);
 
   return (
-    <div class={`prism-composition prism-composition--${tone}`} aria-hidden="true">
+    <div className={`prism-composition prism-composition--${tone}`} aria-hidden="true">
       <div className="prism-composition__blur prism-composition__blur--one" />
       <div className="prism-composition__blur prism-composition__blur--two" />
       <svg
