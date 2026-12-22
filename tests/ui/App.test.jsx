@@ -99,7 +99,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
     name: 'Ndola, Copperbelt, Zambia',
   })).toBeTruthy();
   expect(screen.getByText('27.4°C')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: '7-day outlook' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'The next seven days' })).toBeTruthy();
   expect(screen.getByRole('img', { name: 'Temperature trend chart' })).toBeTruthy();
 
   const activitySelect = screen.getByRole('combobox', {
@@ -198,5 +198,5 @@ it('keeps the last successful forecast visible while a new search runs and when 
     name: 'Lusaka, Lusaka Province, Zambia',
   })).toBeTruthy();
   expect(screen.getByText('27.4°C')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: '7-day outlook' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'The next seven days' })).toBeTruthy();
 });
