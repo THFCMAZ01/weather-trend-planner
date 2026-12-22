@@ -91,7 +91,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
   await user.type(screen.getByRole('textbox', { name: 'City name' }), 'Ndola');
   await user.click(screen.getByRole('button', { name: 'Search weather' }));
 
-  expect(await screen.findByRole('heading', { name: 'Choose a location' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Choose the right place' })).toBeTruthy();
 
   await user.click(screen.getByRole('button', { name: /Copperbelt, Zambia/ }));
 
