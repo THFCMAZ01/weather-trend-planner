@@ -606,12 +606,15 @@ a:focus-visible {
 }
 
 .results {
+  min-width: 0;
   display: grid;
   gap: 25px;
   animation: appear 300ms ease both;
 }
 
 .forecast-section {
+  min-width: 0;
+  overflow: hidden;
   padding: 24px 0 21px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -646,6 +649,9 @@ a:focus-visible {
 }
 
 .forecast-rail {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-top: 23px;
