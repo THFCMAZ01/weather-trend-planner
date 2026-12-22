@@ -69,8 +69,8 @@ test('searches for a city and displays current conditions and the seven-day outl
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Weather Trend' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'The weather is part of the plan.' })).toBeVisible();
-  await expect(page.locator('.prism-composition--clear')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make the forecast work for your plans.' })).toBeVisible();
+  await expect(page.getByText('Forecast-led planning')).toBeVisible();
 
   await page.getByRole('textbox', { name: 'City name' }).fill('Ndola');
   await page.getByRole('button', { name: 'Search weather' }).click();
@@ -81,7 +81,7 @@ test('searches for a city and displays current conditions and the seven-day outl
   await expect(page.getByLabel('Current weather')).toContainText('27.4°C');
   await expect(page.getByRole('heading', { name: '7-day outlook' })).toBeVisible();
   await expect(page.getByText('Activity planner')).toBeVisible();
-  await expect(page.locator('.prism-composition--partly')).toBeVisible();
+  await expect(page.getByText('Current conditions at your selected location.')).toBeVisible();
 
   // Check that the redesigned dashboard remains inside a narrow mobile viewport.
   await page.setViewportSize({ width: 390, height: 844 });
