@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .weather-metric:last-child{border-bottom:0}
 .weather-metric__label{color:#b6c7c1;font-size:12px}
 .weather-metric dd{margin:0;color:#fff;font-family:'DM Mono',monospace;font-size:15px;font-weight:500;text-align:right}
-.forecast-section{min-width:0;overflow:hidden;padding:26px 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.forecast-section{min-width:0;overflow:hidden;contain:paint;padding:26px 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 .forecast-section__heading{padding:0 28px}
 .forecast-section__heading>p{margin:0 0 3px;color:var(--muted);font-size:12px}
 .forecast-rail{width:100%;max-width:100%;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:24px}
