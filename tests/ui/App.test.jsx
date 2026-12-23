@@ -99,7 +99,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
     name: 'Ndola, Copperbelt, Zambia',
   })).toBeTruthy();
   expect(screen.getByText('27.4°C')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: '7-day outlook' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'The next seven days' })).toBeTruthy();
   expect(screen.getByRole('img', { name: 'Temperature trend chart' })).toBeTruthy();
 
   const activitySelect = screen.getByRole('combobox', {
@@ -109,7 +109,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
 
   expect(screen.getByText(/Best day for walking:/i)).toBeTruthy();
 
-  const unitsSelect = screen.getByRole('combobox', { name: 'Units' });
+  const unitsSelect = screen.getByRole('combobox', { name: 'Temperature' });
   await user.selectOptions(unitsSelect, 'fahrenheit');
 
   expect(screen.getByText('81.3°F')).toBeTruthy();
@@ -139,7 +139,7 @@ it('uses the latest temperature unit when a forecast finishes loading', async ()
   await user.click(screen.getByRole('button', { name: 'Search weather' }));
 
   await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Units' }),
+    screen.getByRole('combobox', { name: 'Temperature' }),
     'fahrenheit',
   );
 
@@ -181,7 +181,7 @@ it('keeps the last successful forecast visible while a new search runs and when 
   await user.type(cityInput, 'Ndola');
   await user.click(screen.getByRole('button', { name: 'Search weather' }));
 
-  expect(screen.getByText(/Updating your forecast/)).toBeTruthy();
+  expect(screen.getByText(/Updating the forecast/)).toBeTruthy();
   expect(screen.getByRole('heading', {
     name: 'Lusaka, Lusaka Province, Zambia',
   })).toBeTruthy();
@@ -198,5 +198,5 @@ it('keeps the last successful forecast visible while a new search runs and when 
     name: 'Lusaka, Lusaka Province, Zambia',
   })).toBeTruthy();
   expect(screen.getByText('27.4°C')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: '7-day outlook' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'The next seven days' })).toBeTruthy();
 });
