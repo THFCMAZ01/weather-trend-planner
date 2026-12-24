@@ -69,8 +69,8 @@ test('searches for a city and displays current conditions and the seven-day outl
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Weather Trend' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Make the forecast work for your plans.' })).toBeVisible();
-  await expect(page.getByText('Forecast-led planning')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make the weather part of the plan.' })).toBeVisible();
+  await expect(page.getByText('Look ahead. Make a better call.')).toBeVisible();
 
   await page.getByRole('textbox', { name: 'City name' }).fill('Ndola');
   await page.getByRole('button', { name: 'Search weather' }).click();
@@ -80,6 +80,7 @@ test('searches for a city and displays current conditions and the seven-day outl
   })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Current weather' })).toContainText('27.4°C');
   await expect(page.getByRole('heading', { name: 'The next seven days' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Seven-day weather outlook' })).toBeVisible();
   await expect(page.getByText('Activity planner')).toBeVisible();
   await expect(page.getByText('Current conditions at your selected location.')).toBeVisible();
 
@@ -93,7 +94,7 @@ test('searches for a city and displays current conditions and the seven-day outl
   const mobileLayout = await page.evaluate(() => {
     // Reading layout dimensions after a frame ensures viewport changes have been applied.
     void document.documentElement.offsetWidth;
-    const rail = document.querySelector('.forecast-rail');
+    const forecastTable = document.querySelector('.forecast-table');
     const overflowing = [...document.querySelectorAll('body *')]
       .map((element) => {
         const rect = element.getBoundingClientRect();
@@ -118,8 +119,8 @@ test('searches for a city and displays current conditions and the seven-day outl
       viewportWidth: window.innerWidth,
       bodyScrollWidth: document.body.scrollWidth,
       documentScrollWidth: document.documentElement.scrollWidth,
-      forecastViewportWidth: rail.clientWidth,
-      forecastContentWidth: rail.scrollWidth,
+      forecastTableWidth: forecastTable.clientWidth,
+      forecastTableContentWidth: forecastTable.scrollWidth,
       overflowing,
     };
   });
@@ -127,8 +128,8 @@ test('searches for a city and displays current conditions and the seven-day outl
   expect(mobileLayout.bodyScrollWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
   expect(mobileLayout.documentScrollWidth, JSON.stringify(mobileLayout.overflowing, null, 2))
     .toBeLessThanOrEqual(mobileLayout.viewportWidth);
-  expect(mobileLayout.forecastViewportWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
-  expect(mobileLayout.forecastContentWidth).toBeGreaterThan(mobileLayout.forecastViewportWidth);
+  expect(mobileLayout.forecastTableWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.forecastTableContentWidth).toBeLessThanOrEqual(mobileLayout.forecastTableWidth);
 
   await expect.poll(() => geocodingRequests).toBe(1);
   await expect.poll(() => forecastRequests).toBe(1);
