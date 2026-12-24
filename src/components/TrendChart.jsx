@@ -44,23 +44,23 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
         backgroundColor: (context) => {
           const chart = context.chart;
           const { ctx, chartArea } = chart;
-          if (!chartArea) return 'rgba(100, 141, 160, 0.08)';
+          if (!chartArea) return 'rgba(102, 140, 113, 0.08)';
           const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-          gradient.addColorStop(0, 'rgba(100, 141, 160, 0.18)');
-          gradient.addColorStop(1, 'rgba(100, 141, 160, 0.015)');
+          gradient.addColorStop(0, 'rgba(102, 140, 113, 0.18)');
+          gradient.addColorStop(1, 'rgba(102, 140, 113, 0.015)');
           return gradient;
         },
-        borderColor: '#648DA0',
-        borderWidth: 2.4,
-        pointBackgroundColor: '#FFFFFF',
-        pointBorderColor: '#648DA0',
-        pointBorderWidth: 2.2,
+        borderColor: '#668C71',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#fffefa',
+        pointBorderColor: '#315b46',
+        pointBorderWidth: 2,
         pointRadius: 4,
         pointHoverRadius: 6,
-        pointHoverBackgroundColor: '#E8F0ED',
-        pointHoverBorderColor: '#172A2D',
+        pointHoverBackgroundColor: '#c6d86a',
+        pointHoverBorderColor: '#18382d',
         pointHoverBorderWidth: 2,
-        tension: 0.34,
+        tension: 0.28,
       },
     ],
   };
@@ -73,11 +73,11 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#172A2D',
+        backgroundColor: '#202b27',
         borderColor: 'rgba(255,255,255,.2)',
         borderWidth: 1,
-        titleColor: '#E8F0ED',
-        bodyColor: '#FFFFFF',
+        titleColor: '#dce6d8',
+        bodyColor: '#fffefa',
         padding: 11,
         displayColors: false,
         callbacks: {
@@ -90,7 +90,7 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
         border: { display: false },
         grid: { display: false },
         ticks: {
-          color: '#687A79',
+          color: '#727c72',
           font: { family: 'DM Sans', size: 11, weight: '600' },
           maxRotation: 0,
           autoSkip: true,
@@ -101,10 +101,10 @@ export default function TrendChart({ days, temperatureUnit = 'celsius' }) {
         min: minTemp,
         max: maxTemp,
         border: { display: false },
-        grid: { color: 'rgba(23, 42, 45, 0.12)', drawTicks: false },
+        grid: { color: 'rgba(32, 43, 39, 0.11)', drawTicks: false },
         ticks: {
-          color: '#687A79',
-          font: { family: 'DM Mono', size: 10 },
+          color: '#727c72',
+          font: { family: 'IBM Plex Mono', size: 10 },
           padding: 9,
           stepSize: 1,
           callback: (value) => `${Math.round(value)}°`,
