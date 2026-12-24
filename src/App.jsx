@@ -110,7 +110,7 @@ export default function App() {
         <div className="header-controls">
           <SearchBar onSearch={handleSearch} loading={loading} />
           <div className="temperature-unit-control">
-            <label htmlFor="temperature-unit">Units</label>
+            <label htmlFor="temperature-unit">Temperature</label>
             <select
               id="temperature-unit"
               value={temperatureUnit}
