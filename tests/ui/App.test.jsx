@@ -99,6 +99,7 @@ it('lets a user choose a matching city, inspect the forecast, change activity, a
     name: 'Ndola, Copperbelt, Zambia',
   })).toBeTruthy();
   expect(screen.getByText('27.4°C')).toBeTruthy();
+  expect(screen.getByText('Observed at 2:00 PM local time')).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'The next seven days' })).toBeTruthy();
   expect(screen.getByRole('img', { name: 'Temperature trend chart' })).toBeTruthy();
 

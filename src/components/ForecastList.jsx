@@ -1,60 +1,107 @@
-// ForecastList.jsx — a comparable seven-day view.
+// ForecastList.jsx — a seven-day comparison, not a row of isolated cards.
+
+import { convertTemperature } from '../services/weatherService';
 
 function formatDay(dateString, index) {
   if (index === 0) return 'Today';
   if (typeof dateString !== 'string') return 'Forecast';
   const date = new Date(`${dateString}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateString;
-  return date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
-function displayTemperature(value, unit) {
-  if (!Number.isFinite(value)) return '—';
-  const converted = unit === 'fahrenheit' ? (value * 9) / 5 + 32 : value;
-  return `${Math.round(converted)}°`;
+function temperature(value, unit) {
+  const converted = convertTemperature(value, unit);
+  return Number.isFinite(converted) ? `${Math.round(converted)}°` : '—';
+}
+
+function wind(value) {
+  return Number.isFinite(value) ? `${Math.round(value)} km/h` : '—';
 }
 
 export default function ForecastList({ days, temperatureUnit = 'celsius' }) {
   if (!Array.isArray(days) || days.length === 0) return null;
-  const unitLabel = temperatureUnit === 'fahrenheit' ? 'F' : 'C';
+
+  const availableBounds = days
+    .flatMap((day) => [day.tempMin, day.tempMax])
+    .filter(Number.isFinite);
+  const lowest = availableBounds.length ? Math.min(...availableBounds) : 0;
+  const highest = availableBounds.length ? Math.max(...availableBounds) : 1;
+  const span = Math.max(1, highest - lowest);
+  const unit = temperatureUnit === 'fahrenheit' ? '°F' : '°C';
 
   return (
     <section className="forecast-section" aria-labelledby="forecast-title">
-      <div className="section-heading forecast-section__heading">
+      <div className="forecast-section__heading">
         <div>
-          <span className="section-kicker">Plan ahead</span>
+          <p className="section-kicker">Seven-day outlook</p>
           <h3 id="forecast-title">The next seven days</h3>
         </div>
-        <p>Compare the conditions, not just the temperature.</p>
+        <p className="forecast-section__description">
+          Compare the temperature range, rain chance and wind for each day.
+        </p>
       </div>
 
-      <div className="forecast-rail">
+      <div className="forecast-table" role="table" aria-label="Seven-day weather outlook">
+        <div className="forecast-table__head" role="row">
+          <span role="columnheader">Day</span>
+          <span role="columnheader">Temperature {unit}</span>
+          <span role="columnheader">Rain</span>
+          <span role="columnheader">Wind</span>
+        </div>
+
         {days.map((day, index) => {
-          const rainDescription = Number.isFinite(day.rainProb) ? `${day.rainProb}%` : '—';
-          const windDescription = Number.isFinite(day.windSpeedMax)
-            ? `${Math.round(day.windSpeedMax)} km/h`
-            : '—';
+          const hasRange = Number.isFinite(day.tempMin) && Number.isFinite(day.tempMax);
+          const start = hasRange ? ((day.tempMin - lowest) / span) * 100 : 0;
+          const end = hasRange ? ((day.tempMax - lowest) / span) * 100 : 0;
+          const rangeWidth = Math.max(2, end - start);
+          const rainKnown = Number.isFinite(day.rainProb);
+          const rainLabel = rainKnown ? `${day.rainProb}%` : '—';
+          const rainWidth = rainKnown ? `${day.rainProb}%` : '0%';
 
           return (
-            <article
-              className={`forecast-day${index === 0 ? ' forecast-day--today' : ''}`}
+            <div
+              className={index === 0 ? 'forecast-row forecast-row--today' : 'forecast-row'}
+              role="row"
               key={day.date}
             >
-              <h4 className="forecast-day__date">{formatDay(day.date, index)}</h4>
-              <p className="forecast-day__condition">{day.condition}</p>
-              <div className="forecast-day__temperatures" aria-label="Daily temperature range">
-                <strong>{displayTemperature(day.tempMax, temperatureUnit)}</strong>
-                <span>{displayTemperature(day.tempMin, temperatureUnit)}</span>
-                <small>°{unitLabel}</small>
+              <div className="forecast-row__identity" role="cell">
+                <strong>{formatDay(day.date, index)}</strong>
+                <span>{day.condition}</span>
               </div>
-              <div className="forecast-day__details">
-                <span className="forecast-day__rain">
-                  <i aria-hidden="true" />
-                  <span className="sr-only">Rain probability </span>{rainDescription}
-                </span>
-                <span className="forecast-day__wind">Wind {windDescription}</span>
+
+              <div className="forecast-row__range" role="cell">
+                <div className="forecast-range-values">
+                  <strong>{temperature(day.tempMax, temperatureUnit)}</strong>
+                  <span>{temperature(day.tempMin, temperatureUnit)}</span>
+                </div>
+                <div className="forecast-range-track" aria-hidden="true">
+                  <span
+                    className="forecast-range-track__fill"
+                    style={{ left: `${start}%`, width: `${rangeWidth}%` }}
+                  />
+                </div>
               </div>
-            </article>
+
+              <div className="forecast-row__rain" role="cell">
+                <div className="forecast-value-heading">
+                  <span className="forecast-mobile-label">Rain</span>
+                  <strong>{rainLabel}</strong>
+                </div>
+                <div className="forecast-mini-track" aria-hidden="true">
+                  <span style={{ width: rainWidth }} />
+                </div>
+              </div>
+
+              <div className="forecast-row__wind" role="cell">
+                <span className="forecast-mobile-label">Wind</span>
+                <strong>{wind(day.windSpeedMax)}</strong>
+              </div>
+            </div>
           );
         })}
       </div>
