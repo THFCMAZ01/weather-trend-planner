@@ -1,5 +1,7 @@
 # Weather Trend Planner
 
+**Live preview:** [Open Weather Trend Planner](https://weather-trend-planner-git-design-for-5f049c-thfcmaz01s-projects.vercel.app/)
+
 A React application that turns a city search into a current-weather summary, a seven-day forecast, and a practical outdoor-planning insight.
 
 The application uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) to find locations and the [Open-Meteo Forecast API](https://open-meteo.com/en/docs) to retrieve weather data. No API key is required for the current public endpoints used by this project.
